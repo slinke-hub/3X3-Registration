@@ -23,7 +23,7 @@ function deliveryCall(data) {
   if (response.getResponseCode() !== 200) throw new Error("Delivery service unavailable");
   const result = JSON.parse(response.getContentText());
   if (result.error === "denied") return {jobs: []};
-  if (result.error) throw new Error("Delivery request failed");
+  if (result.error) throw new Error("Delivery request failed - " + (["network", "invalid", "badInvite", "signIn"].includes(result.error) ? result.error : "unexpected"));
   return result;
 }
 
