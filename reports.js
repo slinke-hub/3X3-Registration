@@ -5,6 +5,7 @@ function kitColor(team) {
 function teamFromDraft() {
   return {
     ...state,
+    format: formatOf(),
     name: value("team"),
     title: eventTitle || t("season"),
     roster: Array.from({ length: count() }, (_, i) => {
@@ -24,7 +25,7 @@ function playerCards(team) {
     .map(
       (p, i) => `
  <article class="pass" style="--team:${kitColor(team)}">
- <div class="tools"><img src="assets/mark.svg" width="61" alt="3X3"><bdi>${html(team.tag)} · ${t("positions")[p.position]}</bdi></div>
+ <div class="tools"><strong dir="ltr">${html(team.format || "3X3")}</strong><bdi>${html(team.tag)} · ${t("positions")[p.position]}</bdi></div>
  <div class="identity"><strong>#${p.number}</strong><div><h3><bdi>${html(p.name)}</bdi></h3><bdi>${html(team.name)}</bdi>
  <small>${t("categories")[team.category]} · ${html(p.height)} ${t("cm")}</small></div></div>
  <div class="tools"><small dir="ltr">${html(p.id)}</small>${button("card", "downloadCard", "link", team.ref + "|" + i)}</div></article>`,
@@ -64,7 +65,7 @@ async function saveCard(btn) {
   const { canvas, rect, text } = surface(620, 360);
   rect(0, 14, 620, 10, kitColor(team));
   rect(24, 100, 572, 142, "#1b253a", 16);
-  text("3X3   /   " + team.tag, 28, 72, 29, "#ff8534", 900, 230);
+  text((team.format || "3X3") + "   /   " + team.tag, 28, 72, 29, "#ff8534", 900, 230);
   text(team.title, 265, 70, 21, "#ccd8eb", 650, 320);
   text("#" + p.number, 44, 196, 64, "#ff8534", 900, 142);
   text(p.name, 208, 153, 30, "#fff", 850, 364);
@@ -72,7 +73,7 @@ async function saveCard(btn) {
   text(t("positions")[p.position] + "   ·   " + p.height + " " + t("cm"), 208, 222, 18, "#47d8fa");
   text(t("categories")[team.category] + "   ·   " + t(team.division), 28, 282, 22);
   text(p.id, 28, 327, 20, "#a7b5ca", 650, 330);
-  if (index === "0" || index === "3")
+  if (index === "0" || Number(index) >= starters(team.format))
     text(t(index === "0" ? "captain" : "sub"), 420, 327, 19, "#ffc94c", 800, 165);
   downloadFile(canvas.toDataURL("image/png"), p.id + ".png");
 }
@@ -81,7 +82,7 @@ function reportCanvas() {
     w = 540,
     h = 352 + players.length * 134;
   const { canvas, rect, text } = surface(w, h);
-  text("3X3   /   " + t("report"), 24, 45, 18, "#FF852B", 850, 305);
+  text((team.format || "3X3") + "   /   " + t("report"), 24, 45, 18, "#FF852B", 850, 305);
   text(team.ref, 417, 45, 14, "#bccde5", 700, 176, true);
   text(team.name, 24, 93, 36, "white", 900);
   text(

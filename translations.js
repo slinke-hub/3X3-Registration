@@ -86,8 +86,8 @@ phrase("add", "Add substitute", "إضافة لاعب بديل");
 phrase("remove", "Remove substitute", "حذف اللاعب البديل");
 phrase(
   "removeText",
-  "Remove the fourth player and their details from this team?",
-  "هل تريد حذف اللاعب الرابع وبياناته من الفريق؟",
+  "Remove the last substitute and their details from this team?",
+  "هل تريد حذف آخر بديل وبياناته من الفريق؟",
 );
 phrase("dob", "Date of birth", "تاريخ الميلاد");
 phrase("ageNote", "{age} on {date}", "{age} في {date}");
@@ -253,7 +253,7 @@ phrase("setup", "Set your password", "تعيين كلمة المرور");
 phrase("identifier", "Staff email or team reference", "بريد الموظف أو الرقم المرجعي للفريق");
 phrase(
   "loginHelp",
-  "Captains use their 3X3 reference. Staff use their invited email address.",
+  "Captains use their team reference. Staff use their invited email address.",
   "يدخل القائد برقم الفريق المرجعي والموظف بالبريد المدعو.",
 );
 phrase("signIn", "Please sign in.", "يرجى تسجيل الدخول.");
@@ -589,3 +589,99 @@ phrase(
 );
 phrase("copyCode", "Copy code", "نسخ الرمز");
 phrase("codeCopied", "Code copied", "تم نسخ الرمز");
+
+phrase("eventLogo", "Tournament logo", "شعار البطولة");
+phrase("uploadLogo", "Upload logo", "رفع الشعار");
+phrase("eventFormat", "Tournament format", "نوع البطولة");
+phrase("size5", "5–12 players", "5 إلى 12 لاعبًا");
+phrase("size1", "1 player", "لاعب واحد");
+phrase(
+  "formatLocked",
+  "The format is fixed once a team registers. Create a new tournament to use another format.",
+  "بعد تسجيل أول فريق لا يمكن تغيير نوع البطولة. أنشئ بطولة جديدة لاختيار نوع آخر.",
+);
+phrase("scheduleDetails", "Dates and venue", "التواريخ والملعب");
+phrase("startDate", "Start date", "تاريخ البداية");
+phrase("endDate", "End date", "تاريخ النهاية");
+phrase("opensOn", "Registration opens", "فتح التسجيل");
+phrase("closesOn", "Registration closes", "إغلاق التسجيل");
+phrase("eventFee", "Registration fee (SAR)", "رسوم التسجيل (ر.س)");
+phrase("teamLimit", "Maximum entries", "الحد الأقصى للمشاركات");
+phrase("gameMinutes", "Game clock (minutes)", "مدة المباراة بالدقائق");
+phrase("manualStatus", "Registration switch", "حالة التسجيل");
+phrase(
+  "registrationHint",
+  "Dates include the full day in Riyadh. Leave the fee blank to use category rates or enter 0 for free entry. Leave maximum entries blank for no limit.",
+  "تشمل التواريخ اليوم كاملًا بتوقيت الرياض. اترك الرسوم فارغة لتطبيق أسعار الفئات أو أدخل صفرًا للتسجيل المجاني. اترك الحد الأقصى فارغًا للمشاركة دون حد.",
+);
+phrase(
+  "badEventDates",
+  "Check the start and end dates and the registration window.",
+  "تحقق من تاريخي البداية والنهاية وفترة التسجيل.",
+);
+phrase("eventDescription", "Public notes and instructions", "الوصف والتعليمات للمشاركين");
+phrase("basketball", "{format} basketball", "كرة السلة {format}");
+phrase("untilDate", "Register by {date}", "آخر موعد للتسجيل {date}");
+phrase(
+  "playersReady",
+  "I will have {n} player(s) ready at tip-off. Late teams forfeit.",
+  "ألتزم بحضور العدد المطلوب من اللاعبين ({n}) عند بدء المباراة. التأخر يعني خسارة المباراة.",
+);
+phrase(
+  "gameLength",
+  "I understand the tournament rules and the {minutes}-minute game clock.",
+  "أفهم نظام البطولة ومؤقت اللعب المحدد بـ {minutes} دقيقة.",
+);
+phrase("generalRules", "Tournament rules", "قواعد البطولة");
+
+phrase(
+  "emailHelp",
+  "Enter your registered email or team reference. We'll send a private reset link to the email on file.",
+  "أدخل بريدك المسجل أو رقم الفريق المرجعي. سنرسل رابطًا خاصًا لإعادة تعيين كلمة المرور إلى بريد الحساب.",
+);
+phrase("resetIdentifier", "Email or team reference", "البريد الإلكتروني أو رقم الفريق المرجعي");
+phrase("sendReset", "Email reset link", "إرسال رابط إعادة التعيين");
+phrase("sendAnother", "Request another link", "طلب رابط جديد");
+phrase(
+  "mailSent",
+  "If the account is eligible, check your inbox and spam folder in a few minutes. The link expires in 30 minutes.",
+  "إذا كان الحساب مؤهلًا، تحقق من البريد الوارد والرسائل غير المرغوب فيها بعد بضع دقائق. تنتهي صلاحية الرابط خلال 30 دقيقة.",
+);
+phrase(
+  "badReset",
+  "This link is invalid, expired or already used. Request another link.",
+  "الرابط غير صالح أو منتهي الصلاحية أو مستخدم. اطلب رابطًا جديدًا.",
+);
+phrase(
+  "mailOffline",
+  "Email delivery is unavailable. Use a recovery code or contact a tournament admin.",
+  "خدمة البريد غير متاحة. استخدم رمز الاسترداد أو تواصل مع مسؤول البطولة.",
+);
+phrase("useBackup", "Use a recovery code", "استخدم رمز الاسترداد");
+
+phrase("soloTitle", "Player Registration", "تسجيل اللاعب");
+phrase("soloContact", "Player contact details", "بيانات تواصل اللاعب");
+phrase("soloPlayer", "Player", "اللاعب");
+phrase("entryName", "Scoreboard name", "الاسم على لوحة النتائج");
+phrase("soloHint", "Player name or nickname", "اسم اللاعب أو لقبه");
+phrase(
+  "soloSteps",
+  ["Category", "Entry", "Player", "Waiver", "Review"],
+  ["الفئة", "المشاركة", "اللاعب", "الإقرار", "المراجعة"],
+);
+phrase(
+  "soloHeadings",
+  ["Category & Division", "Entry details", "Player details", "Rules & Waiver", "Review"],
+  ["الفئة والمستوى", "بيانات المشاركة", "بيانات اللاعب", "القواعد والإقرار", "المراجعة"],
+);
+phrase("freeEntry", "Free entry", "التسجيل مجاني");
+phrase(
+  "freeAccount",
+  "Choose a password to see your statistics. Sign in with the reference on your receipt.",
+  "اختر كلمة مرور لعرض إحصائياتك. استخدم رقم التسجيل المرجعي للدخول.",
+);
+phrase(
+  "freeReceipt",
+  "Registration complete. Keep the reference to sign in and see your statistics.",
+  "اكتمل التسجيل. احتفظ بالرقم المرجعي لتسجيل الدخول وعرض إحصائياتك.",
+);

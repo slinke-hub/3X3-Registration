@@ -30,7 +30,7 @@ begin
   exception when raise_exception then if sqlerrm<>'denied' then raise; end if; end;
   perform public.court3_action('editEvent',payload,owner_session,'test');
   result:=public.court3_action('event',jsonb_build_object('event',ev.code),'','test');
-  assert result='{"title":"After","venue":"Court A","event_date":"2027-01-02"}'::jsonb;
+  assert result @> '{"title":"After","venue":"Court A","event_date":"2027-01-02"}'::jsonb;
   begin
     perform public.court3_action('editEvent',payload,owner_session,'test');
     raise exception 'Stale edit accepted';

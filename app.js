@@ -56,7 +56,7 @@ try {
     ["rec", "pro"].includes(draft.division) &&
     /^[0-5]$/.test(draft.category) &&
     (/^[0-7]$/.test(draft.jersey) || (draft.jersey === "custom" && /^#[a-f\d]{6}$/i.test(draft.custom))) &&
-    (!draft.ref || /^3X3-2026-[A-Z0-9]{4}$/.test(draft.ref))
+    (!draft.ref || /^(3X3|5X5|1V1)-\d{4}-[A-Z0-9]{4}$/.test(draft.ref))
   ) {
     state = draft;
     restored = !draft.ref;
@@ -67,12 +67,35 @@ try {
 
 if (["ar", "en"].includes(params.get("lang"))) state.lang = params.get("lang");
 function t(name, data = {}) {
+  if (!portalMode && formatOf() === "1V1") {
+    name =
+      {
+        title: "soloTitle",
+        team: "entryName",
+        teamHint: "soloHint",
+        captainInfo: "soloContact",
+        captain: "soloPlayer",
+        size: "size1",
+        steps: "soloSteps",
+        headings: "soloHeadings",
+      }[name] || name;
+  }
   const value = translations[state.lang][name];
   return typeof value === "string" ? value.replace(/{(\w+)}/g, (_, k) => data[k]) : value;
 }
 const category = () => categories[state.category];
 const tier = () => Number(state.division === "pro");
-const count = () => (state.substitute ? 4 : 3);
+const formatOf = () => (["5X5", "1V1"].includes(eventData?.format) ? eventData.format : "3X3");
+const starters = (kind) => (kind === "5X5" ? 5 : kind === "1V1" ? 1 : 3);
+const maxRoster = (kind) => (kind === "5X5" ? 12 : kind === "1V1" ? 1 : 4);
+const rosterLabel = (kind) => t(kind === "5X5" ? "size5" : kind === "1V1" ? "size1" : "size");
+const count = () =>
+  Math.min(
+    maxRoster(formatOf()),
+    starters(formatOf()) + (state.substitute ? Math.max(1, parseInt(state.reserves, 10) || 1) : 0),
+  );
+const eventLogo = (e) =>
+  e?.logo ? `<img class="event-logo" alt="" src="data:image/jpeg;base64,${html(e.logo)}">` : "";
 const jerseyColor = () => palette[state.jersey] || state.custom;
 const value = (id) => String(state[id] ?? "").trim();
 const ageHint = (c) => (c.min ? t("adult", { n: c.min }) : t("under", { n: c.max }));
@@ -114,8 +137,7 @@ function kit(ink) {
     <path d="M15 3Q24 10 33 3l6 3q-3 13 5 17l-2 23H6L4 23Q12 19 9 6Z" fill="currentColor" fill-opacity=".15" stroke-width="2"/>
     <path d="M15 3q1 10 9 11Q32 13 33 3M12 5Q15 19 5 25M36 5q-3 14 7 20M6 42h36" stroke-width="1.6" fill="none"/>
     <path d="M11 28v11m26-11v11" opacity=".6" stroke-width="1.8"/></g>
-    <g fill="currentColor" transform="translate(15,22) skewX(-8)">
-    <path d="M0 0h6v9H0V7h4V5.4H1v-2h3V2H0zM14 0h6v9h-6V7h4V5.4h-3v-2h3V2h-4zM6.5 1h2.6L10 3l1-2h2.6l-2.2 3.5L13.6 8H11l-1-2-1 2H6.4l2.2-3.5z"/></g></svg>`;
+    <text x="24" y="31" text-anchor="middle" font-size="10" font-weight="900" fill="currentColor" direction="ltr">${formatOf()}</text></svg>`;
 }
 function save() {
   try {
@@ -134,21 +156,30 @@ function toast(message) {
   timer = setTimeout(() => ($("toast").textContent = ""), 2800);
 }
 function eventInfo(e) {
-  return [e.event_date ? dateLabel(e.event_date) : "", e.venue].filter(Boolean).map(html).join(" · ");
+  return [
+    [dateLabel(e.event_date), dateLabel(e.end_date)].filter(Boolean).join(" – "),
+    e.venue,
+    e.closes_on ? t("untilDate", { date: dateLabel(e.closes_on) }) : "",
+    e.fee != null ? t("currency") + " " + e.fee : "",
+  ]
+    .filter(Boolean)
+    .map(html)
+    .join(" · ");
 }
 function eventMeta() {
-  return `${icon("calendar")}<span>${html(eventTitle) || t("season")}</span><b></b>${icon("users")}<span>${t("size")}</span>`;
+  return `${icon("calendar")}<span>${html(eventTitle) || t("season")}</span><b></b>${icon("users")}<span>${rosterLabel(formatOf())}</span>`;
 }
 function shell() {
   const ar = state.lang === "ar";
   document.documentElement.lang = state.lang;
   document.documentElement.dir = ar ? "rtl" : "ltr";
-  document.title = t("title") + " | 3X3 " + t("tournament");
+  document.title = t("title") + " | " + formatOf() + " " + t("tournament");
   $("top").innerHTML =
-    `<div class="brand"><img src="assets/mark.svg" width="76" height="31" alt="3X3">${t("tournament")}</div>
+    `<div class="brand">${eventLogo(eventData) || (formatOf() === "3X3" ? '<img src="assets/mark.svg" width="76" height="31" alt="3X3">' : `<strong>${formatOf()}</strong>`)}${t("tournament")}</div>
     <span id="status"></span><a id="portalLink" href="${portalMode ? entryUrl() : portalUrl()}">${t(portalMode ? "register" : "portal")}</a><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
-  $("hero").innerHTML = `<div class="eyebrow"><i></i>${t("sport")}</div><h1>${t("title")}</h1>
+  $("hero").innerHTML =
+    `<div class="eyebrow"><i></i>${t("basketball", { format: formatOf() })}</div><h1>${t("title")}</h1>
     <div class="meta">${eventMeta()}</div><div id="event-info">${eventData ? eventInfo(eventData) : ""}</div>`;
   $("progress").setAttribute("aria-label", t("progress"));
   $("progress").hidden = !!state.ref;
@@ -174,14 +205,14 @@ function categoryStep() {
 function categoryCards() {
   return `<legend class="sr">${t("category")}</legend>${categories
     .map((c, i) => {
-      const spots = c.spots[tier()];
+      const spots = offline ? c.spots[tier()] : eventData?.remaining;
       return radio(
         "category",
         i,
         `<span class="cat-top">${kit(c.ink)}
           <span><strong>${t("categories")[i]}</strong><small>${ageHint(c)}</small></span>${tick}</span>
-          <span class="cat-bottom"><span class="spots ${spots <= 3 ? "low" : ""}">${t(spots === 2 ? "twoSpots" : "spots", { n: spots })}</span>
-          ${price(c.fee[tier()])}</span>`,
+          <span class="cat-bottom"><span class="spots ${spots <= 3 ? "low" : ""}">${spots == null ? "" : t(spots === 2 ? "twoSpots" : "spots", { n: spots })}</span>
+          ${price(eventData?.fee ?? c.fee[tier()])}</span>`,
         "category",
       );
     })
@@ -242,7 +273,7 @@ function teamStep() {
 function player(i) {
   const prefix = "p" + i;
   return `<section class="player" id="player${i}">
-    <h3>${t("player", { n: i })} ${i === 1 ? `<span class="badge captain">${t("captain")}</span>` : i === 4 ? `<span class="badge">${t("sub")}</span>` : ""}</h3>
+    <h3>${t("player", { n: i })} ${i === 1 ? `<span class="badge captain">${t("captain")}</span>` : i > starters(formatOf()) ? `<span class="badge">${t("sub")}</span>` : ""}</h3>
     <div class="fields">
       ${field(prefix + "name", "name", { wide: true, placeholder: "nameHint" })}
       ${i === 1 ? contact(prefix) : ""}
@@ -255,15 +286,17 @@ function player(i) {
 function rosterStep() {
   return (
     Array.from({ length: count() }, (_, i) => player(i + 1)).join("") +
-    `<button type="button" class="outline" id="sub">${icon(state.substitute ? "trash" : "plus")}${t(state.substitute ? "remove" : "add")}</button>`
+    (formatOf() === "1V1"
+      ? ""
+      : `<div class="reserve-tools"><button type="button" class="outline" id="sub">${icon(count() === maxRoster(formatOf()) ? "trash" : "plus")}${t(count() === maxRoster(formatOf()) ? "remove" : "add")}</button>${state.substitute && count() < maxRoster(formatOf()) ? `<button type="button" class="outline" id="dropSub">${t("remove")}</button>` : ""}</div>`)
   );
 }
 function waiverStep() {
   const checkbox = (
     id,
   ) => `<div class="ack"><label for="${id}"><input type="checkbox" id="${id}" name="${id}" ${state[id] ? "checked" : ""} required aria-describedby="error-${id}">
-    <span>${t(id, { age: ageHint(category()) })}</span></label>${errorBox(id)}</div>`;
-  return `<h3>${t("rules")}</h3>${consent.slice(0, 3).map(checkbox).join("")}
+    <span>${t(id === "start" ? "playersReady" : id === "game" && (formatOf() !== "3X3" || eventData?.minutes !== 10) ? "gameLength" : id, { age: ageHint(category()), n: starters(formatOf()), minutes: eventData?.minutes ?? 10 })}</span></label>${errorBox(id)}</div>`;
+  return `<h3>${formatOf() === "3X3" && eventData?.minutes === 10 ? t("rules") : t("generalRules")}</h3>${consent.slice(0, 3).map(checkbox).join("")}
     <h3>${t("liability")}</h3>
     <button type="button" class="link" id="terms">${icon("file")}${t("read")}</button>${checkbox("accept")}
 `;
@@ -275,10 +308,10 @@ function ticket() {
       ? ""
       : `<button class="link edit" type="button" data-step="${n}" aria-label="${t("edit")} · ${t("steps")[n - 1]}">${icon("edit")}${t("edit")}</button>`;
   const section = (name, n) => `<div class="section-head"><h3>${name}</h3>${edit(n)}</div>`;
-  const fee = category().fee[tier()];
+  const fee = Number(eventData?.fee ?? category().fee[tier()]);
   return `<article class="ticket">
     <div class="ticket-top"><strong>${state.ref ? t("ticket") : t("referencePreview")}</strong>
-      <div>${state.ref ? `<small>${t("reference")}</small>` : ""}<bdi dir="ltr">${state.ref || "3X3-2026-XXXX"}</bdi></div></div>
+      <div>${state.ref ? `<small>${t("reference")}</small>` : ""}<bdi dir="ltr">${state.ref || formatOf() + "-" + (eventData?.event_date || today()).slice(0, 4) + "-XXXX"}</bdi></div></div>
     ${section(t("headings")[0], 1)}
     <b>${t("categories")[state.category]}</b> · ${t(state.division)}
     ${section(t("headings")[1], 2)}
@@ -289,44 +322,56 @@ function ticket() {
     <div class="scroll"><table><thead><tr><th>#</th>${["name", "position", "height", "dob"].map((k) => `<th>${t(k)}</th>`).join("")}<th class="print-only">${t("checkIn")}</th></tr></thead>
     <tbody>${Array.from({ length: count() }, (_, i) => {
       const get = (k) => html(value("p" + (i + 1) + k));
-      return `<tr><td>${Number(get("number"))}</td><td><bdi>${get("name")}</bdi>${i === 0 ? `<small class="gold">${t("captain")}</small>` : i === 3 ? `<small>${t("sub")}</small>` : ""}</td>
+      return `<tr><td>${Number(get("number"))}</td><td><bdi>${get("name")}</bdi>${i === 0 ? `<small class="gold">${t("captain")}</small>` : i >= starters(formatOf()) ? `<small>${t("sub")}</small>` : ""}</td>
         <td data-label="${t("position")}">${t("positions")[get("position")]}</td><td data-label="${t("height")}">${get("height")}</td>
         <td data-label="${t("dob")}"><bdi dir="ltr">${get("dob")}</bdi></td>
         <td class="print-only"><span></span></td></tr>`;
     }).join("")}</tbody></table></div>
     ${section(t("headings")[3], 4)}
     <div class="signed">${icon("check")}${t("accepted")}</div>
-    <div class="fees"><div>${t("fee")}${price(fee)}</div><div>${t("fees")}${price(0)}</div>
+    <div class="fees"><div>${t("fee")}${price(Number(fee))}</div><div>${t("fees")}${price(0)}</div>
     <div><b>${t("total")}</b>${price(fee)}</div></div>
-    ${state.ref ? `<b>${t("payment")}</b> · ${t("methods")[state.payment]}<p class="note">${t("paymentNotes")[state.payment]}</p>` : ""}
+    ${fee === 0 ? t("freeEntry") : state.ref ? `<b>${t("payment")}</b> · ${t("methods")[state.payment]}<p class="note">${t("paymentNotes")[state.payment]}</p>` : ""}
     </article>`;
 }
 function reviewStep() {
   return (
     ticket() +
-    `<fieldset class="methods"><legend>${t("payment")}</legend>
+    `${
+      eventData?.fee === 0
+        ? ""
+        : `<fieldset class="methods"><legend>${t("payment")}</legend>
     ${t("methods")
       .map((label, i) => radio("payment", i, icon(["phone", "bank", "card"][i]) + label + tick, "method"))
       .join("")}
-    </fieldset>${errorBox("payment")}<p class="note" id="payment-note" aria-live="polite">${t("paymentNotes")[state.payment] || ""}</p>
+    </fieldset>${errorBox("payment")}<p class="note" id="payment-note" aria-live="polite">${t("paymentNotes")[state.payment] || ""}</p>`
+    }
     ${
       offline
         ? `<p class="note">${t("local")}</p>`
         : `<section class="access"><h3>${t("captainAccess")}</h3>
-     <p class="note">${t("accessNote")}</p>${passwordFields()}<small class="error" role="alert" id="regError"></small></section>`
+     <p class="note">${t(eventData?.fee === 0 ? "freeAccount" : "accessNote")}</p>${passwordFields()}<small class="error" role="alert" id="regError"></small></section>`
     }`
   );
 }
 function confirmation() {
   return `<div class="success">${icon("check")}<h2 tabindex="-1">${t("done")}</h2></div>
-    <p class="note">${t(offline ? "local" : "receipt")}</p>${ticket()}
+    <p class="note">${t(offline ? "local" : eventData?.fee === 0 ? "freeReceipt" : "receipt")}</p>${ticket()}
     ${offline ? "" : `<a class="primary team-link" href="${portalUrl()}">${t("teamStats")}${icon("next")}</a>`}
     ${playerCards(teamFromDraft())}
     <div class="actions"><button type="button" class="primary" id="print">${icon("print")}${t("print")}</button>
     <button type="button" class="outline" id="copy">${icon("copy")}${t("copy")}</button>
     <button type="button" class="link" id="another">${icon("plus")}${t("another")}</button></div>`;
 }
-const steps = [categoryStep, teamStep, rosterStep, waiverStep, reviewStep];
+const steps = [
+  () =>
+    (eventData?.description ? `<p class="event-note">${html(eventData.description)}</p>` : "") +
+    categoryStep(),
+  teamStep,
+  rosterStep,
+  waiverStep,
+  reviewStep,
+];
 function render(animate = false) {
   shell();
   save();
@@ -399,7 +444,8 @@ function validate(step) {
   if (step === 4) {
     for (const k of consent) if (state[k] !== true) errors[k] = t("confirm");
   }
-  if (step === 5 && !/^[0-2]$/.test(value("payment"))) errors.payment = t("selectPayment");
+  if (step === 5 && eventData?.fee !== 0 && !/^[0-2]$/.test(value("payment")))
+    errors.payment = t("selectPayment");
   return errors;
 }
 let attempted = false;
@@ -487,11 +533,13 @@ form.addEventListener("submit", async (event) => {
         const details = registrationData();
         const result = await api("register", {
           event: eventCode,
+          eventRevision: eventData?.revision,
           details,
           requestId: state.requestId,
           password,
         });
         state.ref = result.ref;
+        state.receiptEvent = eventData;
       } catch (e) {
         $("regError").textContent = messageFor(e);
         submit.textContent = t("submit");
@@ -576,15 +624,17 @@ function reset() {
   toast("");
   window.scrollTo({ top: 0, behavior: motion() });
 }
-function toggleSub() {
-  state.substitute = !state.substitute;
-  if (!state.substitute) for (const k of Object.keys(state)) if (k.startsWith("p4")) delete state[k];
+function toggleSub(remove = false) {
+  const old = count();
+  if (remove) for (const k of ["name", "number", "height", "position", "dob"]) delete state["p" + old + k];
+  state.reserves = old - starters(formatOf()) + (remove ? -1 : 1);
+  state.substitute = state.reserves > 0;
   invalidateConsent();
   render();
   showErrors();
-  const target = $("p4name") || $("sub");
+  const target = remove ? $("sub") : $("p" + count() + "name");
   target.focus({ preventScroll: true });
-  ($("player4") || target).scrollIntoView({ block: "start", behavior: motion() });
+  (remove ? target : $("player" + count())).scrollIntoView({ block: "start", behavior: motion() });
 }
 async function copyReference() {
   try {
@@ -624,8 +674,9 @@ document.addEventListener("click", (event) => {
       break;
     }
     case "sub":
-      if (state.substitute && Object.keys(state).some((k) => k.startsWith("p4") && state[k]))
-        modal("remove", t("removeText"), toggleSub);
+    case "dropSub":
+      if (btn.id === "dropSub" || count() === maxRoster(formatOf()))
+        modal("remove", t("removeText"), () => toggleSub(true));
       else toggleSub();
       break;
     case "terms":
@@ -658,6 +709,8 @@ function registrationData() {
   for (const k of [...consent, "substitute"]) out[k] = state[k];
   for (let i = 1; i <= count(); i++)
     for (const k of ["name", "number", "position", "height", "dob"]) out["p" + i + k] = value("p" + i + k);
+  if (eventData?.fee === 0) out.payment = "free";
+  if (formatOf() === "5X5") out.rosterSize = count();
   return out;
 }
 function showEntryError() {
@@ -667,38 +720,36 @@ function showEntryError() {
 }
 async function start() {
   if (portalMode) return openPortal();
+  if (!offline) {
+    shell();
+    $("progress").hidden = true;
+    try {
+      const data = await api("event", { event: eventCode });
+      eventData = state.ref && state.receiptEvent ? state.receiptEvent : data;
+    } catch (e) {
+      if (!state.ref) {
+        entryError = e.message;
+        showEntryError();
+        return;
+      }
+      eventData = state.receiptEvent;
+    }
+    eventTitle = eventData?.title || "";
+    if (!state.ref && state.savedRevision !== eventData.revision) {
+      if (restored) invalidateConsent();
+      state.savedRevision = eventData.revision;
+      if (formatOf() === "1V1") {
+        state.substitute = false;
+        state.reserves = 0;
+      }
+    }
+  }
   if (!state.ref)
     for (let i = 1; i < state.step; i++)
       if (Object.keys(validate(i)).length) {
         state.step = i;
         break;
       }
-  if (!offline) {
-    if (eventCode === "open") render();
-    else {
-      shell();
-      $("progress").hidden = true;
-    }
-    try {
-      const data = await api("event", { event: eventCode });
-      eventData = data;
-      if (eventCode !== "open" || data.title !== "3X3 • 2026") eventTitle = data.title;
-      if (eventCode === "open") {
-        $("hero").querySelector(".meta").innerHTML = eventMeta();
-        $("event-info").innerHTML = eventInfo(data);
-      }
-    } catch (e) {
-      if (!state.ref && (eventCode !== "open" || e.message === "closedEvent")) {
-        entryError = e.message;
-        showEntryError();
-        return;
-      }
-    }
-    if (eventCode === "open") {
-      if (restored) toast(t("restored"));
-      return;
-    }
-  }
   render();
   if (restored) toast(t("restored"));
 }

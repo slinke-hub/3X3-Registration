@@ -1501,3 +1501,151 @@ dialog:has(#settings) {
     font-size: 11px;
   }
 }
+
+.event-logo {
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.brand .event-logo {
+  width: 36px;
+  height: 36px;
+}
+.event-note {
+  margin-bottom: 18px;
+  padding: 14px;
+  border-inline-start: 3px solid #ff7420;
+  background: #1a2436;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+dialog:has(#logoPick) {
+  max-width: 740px;
+  max-height: 92dvh;
+  overflow: hidden;
+  padding-block: 14px;
+}
+#admin-edit:has(#logoPick) .modal-body {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 4px;
+  padding: 5px;
+}
+.tournament-brand,
+.logo-tools,
+.tournament-group h3,
+.reserve-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tournament-brand {
+  background:
+    linear-gradient(95deg, #172438 42%, #10162355),
+    url("assets/hoop.webp") center 48% / cover;
+  padding: 16px;
+  border-radius: 14px;
+}
+[dir="rtl"] .tournament-brand {
+  background-image: linear-gradient(270deg, #172438 42%, #10162355), url("assets/hoop.webp");
+}
+#logoPick,
+#logoPreview,
+#logoPick .event-logo {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  width: 74px;
+  height: 74px;
+}
+#logoPick {
+  background: #101a29;
+  outline: 1px dashed #8c9dbb;
+  color: #ff802d;
+}
+#logoPick:focus-visible {
+  outline: 3px solid orange;
+}
+.logo-tools .link {
+  color: #51ddff;
+  font-size: 13px;
+  padding: 0;
+}
+#logoClear {
+  color: #ffb1ae;
+}
+.pick-format > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px;
+}
+.pick-format span {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  cursor: pointer;
+  background: #1b263a;
+  border: 1px solid #3a4a66;
+  padding: 10px 3px;
+  border-radius: 10px;
+}
+.pick-format strong {
+  font: italic 800 24px/1 var(--display);
+}
+.pick-format input:checked + span {
+  color: #ff8b42;
+  background: #302422;
+  border-color: #ff7420;
+}
+.pick-format input:focus-visible + span {
+  outline: 2px solid #ffa66c;
+}
+.pick-format input:disabled + span {
+  cursor: default;
+}
+.tournament-group {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: var(--line);
+}
+.tournament-group .icon {
+  color: #ff8534;
+}
+.tournament-group small,
+.pick-format small {
+  color: #b5c3dd;
+}
+#description {
+  resize: vertical;
+  width: 100%;
+  border: 1px solid #384761;
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  background: var(--bg-surface-elevated);
+  color: white;
+}
+.reserve-tools {
+  margin-block: 14px;
+}
+.reserve-tools button {
+  flex: auto;
+  margin: 0 !important;
+}
+@media (max-width: 640px) {
+  dialog:has(#logoPick) {
+    padding: 10px;
+    width: calc(100% - 14px);
+  }
+  .tournament-brand {
+    padding: 10px;
+  }
+  .pick-format small {
+    font-size: 11px;
+  }
+}

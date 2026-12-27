@@ -16,6 +16,19 @@ function accountMenu() {
  <button type="button" class="link" data-action="logout" aria-label="${t("logout")}" title="${t("logout")}"><span>${t("logout")}</span>
  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg></button>`;
 }
+function emailRecoveryForm() {
+  return `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div><h2>${t("resetPassword")}</h2>
+ <form data-task="requestReset" class="stack"><p class="note">${t("emailHelp")}</p>
+ ${inputField("login", "resetIdentifier", "text", 'dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"')}
+ <div class="error" role="alert" id="problem"></div>${submitButton("sendReset")}</form>
+ ${button("useBackup", "useBackup", "link")}${button("loginPage", "backToLogin", "link")}</div>`;
+}
+function linkResetForm() {
+  return `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div><h2>${t("resetPassword")}</h2>
+ <form data-task="resetByEmail" class="stack">${passwordFields()}
+ <div class="error" role="alert" id="problem"></div>${submitButton("resetPassword")}</form>
+ ${button("forgot", "sendAnother", "link")}${button("loginPage", "backToLogin", "link")}</div>`;
+}
 function recoveryForm() {
   return `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div><h2>${t("resetPassword")}</h2>
  <form data-task="recover" class="stack">
@@ -29,12 +42,12 @@ function recoveryForm() {
 
 // Encode only the cropped pixels. The original file and its metadata stay on
 // the device. Bound the encoded size to fit the existing registration gateway.
-async function prepareAvatar(file) {
+async function prepareAvatar(file, contain = false) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12 * 1024 * 1024)
     throw Error("photoError");
   const bitmap = await createImageBitmap(file);
   try {
-    const side = Math.min(bitmap.width, bitmap.height);
+    const side = (contain ? Math.max : Math.min)(bitmap.width, bitmap.height);
     const canvas = document.createElement("canvas"),
       ctx = canvas.getContext("2d");
     for (const [size, quality] of [

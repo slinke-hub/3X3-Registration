@@ -2,6 +2,7 @@
 const root = $("portal"),
   metricKeys = ["min", "pts", "reb", "ast", "stl", "blk", "to", "fls"];
 const setupToken = portalMode ? new URLSearchParams(location.hash.slice(1)).get("setup") : null;
+let resetToken = portalMode ? new URLSearchParams(location.hash.slice(1)).get("reset") : null;
 let dashboard = null,
   tab = "",
   selectedEvent = "",
@@ -86,7 +87,8 @@ function loginPage(activate = false, recover = false) {
   invitation = "";
   header(activate ? "setup" : recover ? "resetPassword" : "portal");
   if (recover) {
-    root.innerHTML = recoveryForm();
+    root.innerHTML =
+      recover === "email" ? emailRecoveryForm() : recover === "link" ? linkResetForm() : recoveryForm();
     return;
   }
   root.innerHTML = `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div><h2>${t(activate ? "setup" : "portal")}</h2>
@@ -96,6 +98,10 @@ function loginPage(activate = false, recover = false) {
   if (!activate && state.ref) $("login").value = state.ref;
 }
 async function openPortal() {
+  if (resetToken) {
+    history.replaceState(null, "", location.pathname + location.search);
+    return loginPage(false, "link");
+  }
   if (setupToken) {
     history.replaceState(null, "", location.pathname + location.search);
     return loginPage(true);
@@ -212,32 +218,10 @@ function editInput(id, key, val, type = "text", max = 80, optional = false) {
  <input id="${id}" name="${id}" type="${type}" value="${html(val)}" maxlength="${max}" ${optional ? "" : "required"} ${["email", "tel"].includes(type) ? 'dir="ltr"' : ""}></div>`;
 }
 function editDialog(op, record) {
-  const isEvent = op === "editEvent",
-    self = record.login === dashboard.login;
+  const self = record.login === dashboard.login;
   const roleLocked = record.team || self;
-  const text = isEvent
-    ? "editEventHint"
-    : self
-      ? "selfNote"
-      : record.team
-        ? "captainNote"
-        : record.pending
-          ? "pendingNote"
-          : "editNote";
-  const fields = isEvent
-    ? `${editInput("titleEdit", "eventName", record.title)}
-   ${editInput("eventDate", "eventDate", record.event_date, "date", 10, true)}
-   ${editInput("venueEdit", "venue", record.venue, "text", 100, true)}
-   ${combo(
-     "active",
-     "registrationStatus",
-     [
-       ["yes", t("openStatus")],
-       ["no", t("closedStatus")],
-     ],
-     record.active ? "yes" : "no",
-   )}`
-    : `${editInput("displayName", "displayName", record.displayName, "text", 80, !record.team)}
+  const text = self ? "selfNote" : record.team ? "captainNote" : record.pending ? "pendingNote" : "editNote";
+  const fields = `${editInput("displayName", "displayName", record.displayName, "text", 80, !record.team)}
    ${editInput("email", record.team ? "email" : "signInEmail", record.email, "email", record.team ? 80 : 180)}
    ${record.team ? editInput("phone", "phone", record.phone, "tel") : ""}
    ${roleLocked ? `<div class="account-tags"><span class="role-tag ${record.role}">${t(record.role)}</span><bdi>${html(record.team || t("self"))}</bdi></div>` : combo("roleEdit", "role", roleChoices(), record.role)}
@@ -255,29 +239,20 @@ function editDialog(op, record) {
          )
    }`;
   adminForm(
-    t(isEvent ? "editTournament" : "editAccount"),
+    t("editAccount"),
     fields + `<small>${t(text)}</small>`,
     op,
     "saveChanges",
     (data) => {
-      const payload = isEvent
-        ? {
-            event: record.code,
-            title: data.titleEdit.trim(),
-            eventDate: data.eventDate,
-            venue: data.venueEdit.trim(),
-            active: data.active === "yes",
-          }
-        : {
-            userId: record.userId,
-            displayName: data.displayName.trim(),
-            email: data.email.trim().toLowerCase(),
-            phone: data.phone,
-            role: roleLocked ? record.role : data.roleEdit,
-            enabled: self || data.enabled === "yes",
-          };
+      const payload = {
+        userId: record.userId,
+        displayName: data.displayName.trim(),
+        email: data.email.trim().toLowerCase(),
+        phone: data.phone,
+        role: roleLocked ? record.role : data.roleEdit,
+        enabled: self || data.enabled === "yes",
+      };
       if (
-        !isEvent &&
         payload.role === "admin" &&
         record.role !== "admin" &&
         !confirm(t("grantAdmin", { email: payload.email }))
@@ -286,7 +261,7 @@ function editDialog(op, record) {
       return { ...payload, revision: record.revision };
     },
     (_, result) => {
-      if (!isEvent) {
+      {
         userFilter = "";
         roleFilter = "all";
         if (record.team && result.invite) result.ref = record.team;
@@ -356,15 +331,25 @@ root.addEventListener("submit", (e) => {
     op = f.dataset.task,
     p = Object.fromEntries(new FormData(f));
   locked(async () => {
-    if (op === "activate" || op === "recover") {
+    if (op === "requestReset") p.lang = state.lang;
+    if (op === "activate" || op === "recover" || op === "resetByEmail") {
       const issue = passwordProblem(p.password, p.repeat);
       if (issue) throw Error(issue);
       delete p.repeat;
       if (op === "activate") p.token = setupToken;
+      if (op === "resetByEmail") p.token = resetToken;
     }
     if (op === "invite" && p.role === "admin" && !confirm(t("grantAdmin", { email: p.login }))) return;
     if (op === "schedule") p.tip = new Date(p.tip).toISOString();
     const result = await api(op, p);
+    if (op === "requestReset") {
+      f.innerHTML = '<p class="mail-sent" role="status">' + icon("check") + t("mailSent") + "</p>";
+      return;
+    }
+    if (op === "resetByEmail") {
+      resetToken = null;
+      f.reset();
+    }
     if (result.event) selectedEvent = result.event;
     if (result.invite) {
       setInvite(result.invite, p.login);
@@ -396,7 +381,11 @@ document.addEventListener("click", (e) => {
     else
       loginPage(
         !!root.querySelector('[data-task="activate"]'),
-        !!root.querySelector('[data-task="recover"]'),
+        root.querySelector('[data-task="requestReset"]')
+          ? "email"
+          : root.querySelector('[data-task="resetByEmail"]')
+            ? "link"
+            : !!root.querySelector('[data-task="recover"]'),
       );
     for (const [id, val] of values) if (id && $(id)) $(id).value = val;
     return;
@@ -404,10 +393,22 @@ document.addEventListener("click", (e) => {
   if (!action) return;
   locked(async () => {
     switch (action) {
-      case "forgot":
-        loginPage(false, true);
+      case "forgot": {
+        const login = $("login")?.value || "";
+        resetToken = null;
+        loginPage(false, "email");
+        $("login").value = login;
+        break;
+      }
+      case "useBackup":
+        {
+          const login = $("login")?.value || "";
+          loginPage(false, true);
+          $("login").value = login;
+        }
         break;
       case "loginPage":
+        resetToken = null;
         loginPage();
         break;
       case "profile":
@@ -436,7 +437,7 @@ document.addEventListener("click", (e) => {
         downloadFile($("qr").toDataURL(), "3x3-registration.png");
         break;
       case "newEvent":
-        createEventDialog();
+        tournamentEditor();
         break;
       case "selectEvent":
         selectedEvent = v;
@@ -464,10 +465,7 @@ document.addEventListener("click", (e) => {
         await loadDashboard();
         break;
       case "editEvent":
-        editDialog(
-          action,
-          dashboard.events.find((e) => e.code === v),
-        );
+        tournamentEditor(dashboard.events.find((e) => e.code === v));
         break;
       case "editUser":
         editDialog(
@@ -644,7 +642,7 @@ function statTable(ref, editable) {
    .filter((s) => s.team === ref)
    .map((r, i) => {
      const p = x.roster.find((item) => item.id === r.id);
-     return `<tr data-row="${p.id}" class="${i < 3 ? "starter" : ""}"><td><div class="player-cell">
+     return `<tr data-row="${p.id}" class="${i < starters(x.format) ? "starter" : ""}"><td><div class="player-cell">
  ${editable ? `<button type="button" class="grip" aria-label="${t("reorder")}" title="${t("reorder")}">⠿</button>` : ""}
  <span><bdi>${html(p.name)}</bdi><small>#${p.number} · ${t("positions")[p.position]}</small></span></div></td>
  ${metricKeys.map((k, j) => `<td>${editable ? `<input type="number" min="0" max="999" step="1" inputmode="numeric" data-stat="${k}" value="${r[k]}" aria-label="${html(p.name)} · ${t("longColumns")[j]}"><span class="printed">${r[k]}</span>` : r[k]}</td>`).join("")}</tr>`;

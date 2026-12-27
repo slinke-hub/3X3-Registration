@@ -5,12 +5,19 @@ Mobile-first English and Arabic registration, player cards, scoresheets and capt
 ## Tournament workflow
 
 1. Activate the admin account with its private one-time setup link. Staff sign in with email and password.
-2. In **Tournaments**, select a tournament or choose **New**. Download the QR image or copy the link. Use **Edit tournament** to change the name, date, venue or registration status. QR links, registered teams and game schedules stay intact. Closing registration blocks new submissions. The home page uses the default event.
+2. In **Tournaments**, select a tournament or choose **New**. Download the QR image or copy the link. Use **Edit tournament** to update the title, logo, format, schedule, venue, game duration, public notes, fee and registration limits. QR links, registered teams and game schedules stay intact. Closing registration blocks new submissions. The home page uses the default event.
 3. A captain submits the roster and chooses a password. Keep the returned reference. The confirmation includes one downloadable PNG per player. Captains log in with the team reference and password. Payment is arranged separately.
 4. In **Users**, invite a scorekeeper, referee or another tournament admin. Privately send them the generated link. Each link works once for 48 hours. Reissuing a pending link or changing a pending user's email or role invalidates the old link.
 5. Schedule two teams in the same tournament under **Games**. Enter the tip-off in your local time. Both staff roles can edit scoresheets, run the game clock and finalize games. Only admins can correct finalized results.
-6. Reorder rows with the grip or arrow keys. The first three players are highlighted. Record minutes, points, rebounds, assists, steals, blocks, turnovers and fouls. Saving recalculates totals from roster rows. Concurrent saves with stale revisions are rejected. The shared clock starts at ten minutes and has a separate revision.
+6. Reorder rows with the grip or arrow keys. The first one, three or five players are highlighted according to the tournament format. Record minutes, points, rebounds, assists, steals, blocks, turnovers and fouls. Saving recalculates totals from roster rows. Concurrent saves with stale revisions are rejected. New games use the configured game clock, which defaults to ten minutes. Existing clocks and games retain their settings.
 7. Captains can filter reports by game or see combined stats. The record counts finished games. Color PDFs omit contact details and birth dates. Choose WhatsApp in the device share menu, or attach the downloaded PDF manually.
+
+## Tournament settings
+
+- Choose **1V1** for solo entries, **3X3** for 3–4 players or **5X5** for 5–12 players. The first registration locks the format so that existing rosters and stats stay valid.
+- Enter the fee in Saudi riyals. A blank field uses the original category and division rates. Zero is free and skips payment selection. Each registration keeps its original fee.
+- Registration must be switched on and within the configured date window. Dates are inclusive in Riyadh time. Set a closing date explicitly to enforce a deadline. A blank entry limit means unlimited capacity. The server checks available places when a registration is submitted.
+- The logo is resized in the browser. Participants see the logo, title, format, dates, pricing, venue and notes on the public entry page. The existing QR link stays valid after edits.
 
 ## Tournament dashboard and team changes
 
@@ -37,16 +44,27 @@ From the dashboard, select your avatar or **My profile**. The profile menu is av
 - **Personal info** lets you change your name, email, phone, city and profile photo. The browser crops a JPG, PNG or WebP file up to 12 MB to a small square JPEG. Your photo and personal city are visible only to you. A captain's name and contact details also update the registered team. Changing captains clears the previous captain's private profile.
 - **Password** requires your current password. A password change signs out other devices and invalidates earlier recovery codes. Editing your email through My profile also requires your current password and signs out other devices.
 - **Recovery** generates a single-use backup code. Save it privately before you need it, especially if you are the only admin. Replacing it invalidates your old backup code. Changing roles or disabling an account also clears recovery codes.
-- At sign-in, choose **Forgot password?** and enter your staff email or team reference, recovery code and a new password. The app uses codes for recovery and does not send reset emails.
+- At sign-in, choose **Forgot password?** and enter the registered email or team reference. A paired sender delivers a single-use link valid for 30 minutes from the request. The password changes only after the new password is submitted. **Use a recovery code** remains available if email is unavailable.
 - If a user has no backup code, another admin can verify their identity and select **Users → Reset code**. The admin enters their own password and privately delivers the temporary code. It expires in 30 minutes and leaves the current password valid until used.
+
+## Email delivery
+
+Keep `supabase/mail/ResetDelivery.gs` in a private Google Apps Script project owned by the approved sender. When changing environments, update the fixed gateway and portal URLs. Run `install` once to authorize the one-minute trigger and generate its private delivery key. Pair only the SHA-256 fingerprint printed in the execution log using a privileged database connection.
+
+```sql
+insert into court3.mail_sender(key_hash) values(decode('<64-digit fingerprint>','hex'))
+on conflict(singleton) do update set key_hash=excluded.key_hash,heartbeat=null,remaining=null;
+```
+
+Check `heartbeat` and `remaining` in `court3.mail_sender`. Email requests pause after eight minutes without a check-in or when the sender has no quota. Codes continue to work. Keep the script, its properties and its execution logs private. Never store a delivery key or a live reset link in source control.
 
 ## Deployment and storage
 
 - Vercel serves the site root and the same-origin Node function in `api/court.js`. No build command is required. Opening `index.html` from disk provides a local preview only.
 - An isolated Supabase schema named `court3` holds tournament accounts, hashed credentials, sessions, events, teams and games. Existing basketball platform tables and Auth accounts are separate.
-- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql` and `db/004_profiles.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
+- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql` and `db/006_email_reset.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
 - Deploy `court3-gateway` using Supabase Functions with JWT verification off. It handles registration logins and verifies app sessions via the service-only database function. Set Vercel's `COURT_GATEWAY` to the deployed function URL when using a different project. Keep service credentials in Supabase.
 - Provision the initial admin privately with an expiring setup hash. Use a random 32-byte token encoded as hexadecimal, store the SHA-256 digest of its hex text in `court3.accounts.setup_hash` and deliver the token in a private URL fragment on the portal. Never commit setup links, passwords or secret keys.
 - The server uses bcrypt password hashes and twelve-hour sessions. The browser receives a secure HttpOnly cookie. Registration drafts and the latest ticket per event stay on the device. Use a trusted device and clear local entries after printing on shared equipment. Account sign-out is separate from clearing a local ticket.
-- Review the sample fees, place counts and age cutoffs in `app.js`, payment instructions and waiver wording in `translations.js` before opening an event. Age checks use the Riyadh registration date. Open categories are 18+. Spot counts are display settings, not a reservation system. The app does not collect payments.
+- Review the default fees and age cutoffs in `app.js`, payment instructions and waiver wording in `translations.js` before opening an event. Age checks use the Riyadh registration date. Open categories are 18+. The app does not collect payments.
 - Inter, Cairo and Barlow Condensed are bundled under their font licenses. The QR encoder uses qrcode and dijkstrajs. The report writer uses jsPDF. License files accompany the assets.
