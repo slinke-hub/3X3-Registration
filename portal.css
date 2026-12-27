@@ -1922,6 +1922,17 @@ body.auth-page {
 }
 .registration-home .link { color: #51ddff; }
 .categories .category:only-of-type { grid-column: 1 / -1; }
+.division-fees {
+  min-width: 0;
+  padding: 14px;
+  border: var(--line);
+  border-radius: 12px;
+  background: #0e1626;
+}
+.division-fees legend { padding-inline: 6px; font-weight: 700; }
+.division-fees small { display: block; margin-top: 10px; line-height: 1.5; }
+.division-fees .edit-grid { align-items: end; }
+[dir="rtl"] .division-fees input { text-align: right; }
 .registration-switches { gap: 8px; }
 .registration-switches label {
   padding: 11px 12px;

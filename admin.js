@@ -52,6 +52,7 @@ function revealSelectedEvent() {
 }
 function eventView() {
   const e = dashboard.events.find((x) => x.code === selectedEvent);
+  const info = eventInfo(e);
   const url = location.origin + "/?event=" + encodeURIComponent(e.code);
   const teams = eventTeams(),
     refs = new Set(teams.map((x) => x.ref));
@@ -76,7 +77,7 @@ function eventView() {
  <div class="event-main">
  <div class="event-kicker">${eventLogo(e) || icon("trophy")} <bdi>${html(e.format)}</bdi> ${t("registrationStatus")} ${eventStatus(e)}</div>
  <h3>${html(e.title)}</h3>
- ${e.event_date || e.venue || e.closes_on || e.fee != null ? `<p>${eventInfo(e)}</p>` : ""}
+ ${info ? `<p>${info}</p>` : ""}
  <div class="tools">
  <button type="button" class="outline event-switch" role="switch" aria-checked="${e.active}" aria-label="${t("switchTournament")} · ${html(e.title)}" data-action="toggleEvent" data-value="${html(e.code)}">
  <span class="switch-track" aria-hidden="true"></span>${t("switchTournament")} · ${t(e.active ? "onLabel" : "offLabel")}</button>
@@ -319,8 +320,7 @@ function tournamentEditor(e = null, focusSection = "") {
  ${editInput("venueEdit", "venue", v.venue, "text", 100, true)}${number("minutes", "gameMinutes", v.minutes ?? 10, 1, 120)}</div></section>
  <section class="tournament-group"><h3>${icon("users")}${t("registrationStatus")}</h3>
  <div class="edit-grid">${date("opensOn", "opensOn", v.opens_on)}${date("closesOn", "closesOn", v.closes_on)}
- ${number("fee", "eventFee", v.fee, 0, 99999999.99, 0.01)}${number("teamLimit", "teamLimit", v.team_limit, 1, 10000)}</div>
- <small>${t("registrationHint")}</small>
+ ${number("teamLimit", "teamLimit", v.team_limit, 1, 10000)}
  ${combo(
    "active",
    "manualStatus",
@@ -329,14 +329,22 @@ function tournamentEditor(e = null, focusSection = "") {
      ["no", t("offLabel")],
    ],
    v.active === false ? "no" : "yes",
- )}
+ )}</div>
+ <small>${t("registrationHint")}</small>
  </section>
  <section class="tournament-group" id="divisionSettings" aria-labelledby="divisionsTitle">
  <h3 id="divisionsTitle">${icon("trophy")}${t("manageDivisions")}</h3>
  <div class="registration-switches">${divisions.map((id) =>
    registrationSwitch(id, t(id), enabledDivisions(v).includes(id))
  ).join("")}</div>
- <small>${t("divisionHelp")}</small></section>
+ <small>${t("divisionHelp")}</small>
+ <fieldset class="division-fees"><legend>${t("eventFee")}</legend>
+ <div class="edit-grid">${divisions.map((id) =>
+   `<div class="field"><label for="${id}Fee">${t(id)}</label>
+    <input type="number" name="${id}Fee" id="${id}Fee" min="0" max="99999999.99" step="0.01"
+      inputmode="decimal" dir="ltr" aria-describedby="feeHelp" value="${divisionFee(v, id) ?? ""}" placeholder="${t("categoryRates")}"></div>`
+ ).join("")}</div>
+ <small id="feeHelp">${t("divisionFeeHelp")}</small></fieldset></section>
  <section class="tournament-group" id="categorySettings" aria-labelledby="categoriesTitle">
  <h3 id="categoriesTitle">${icon("ball")}${t("manageCategories")}</h3>
  <div class="registration-switches category-switches">${t("categories").map((label, i) =>

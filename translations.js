@@ -663,14 +663,18 @@ phrase("startDate", "Start date", "تاريخ البداية");
 phrase("endDate", "End date", "تاريخ النهاية");
 phrase("opensOn", "Registration opens", "فتح التسجيل");
 phrase("closesOn", "Registration closes", "إغلاق التسجيل");
-phrase("eventFee", "Registration fee (SAR)", "رسوم التسجيل (ر.س)");
+phrase("eventFee", "Registration fees (SAR)", "رسوم التسجيل (ر.س)");
+phrase("categoryRates", "Category rates", "حسب الفئة");
+phrase("divisionFeeHelp",
+  "Leave a fee blank to use category rates, or enter 0 for free entry. Changes apply to new registrations only.",
+  "اترك الرسوم فارغة لتطبيق أسعار الفئات، أو أدخل صفرًا للتسجيل المجاني. تسري التغييرات على التسجيلات الجديدة فقط.");
 phrase("teamLimit", "Maximum entries", "الحد الأقصى للمشاركات");
 phrase("gameMinutes", "Game clock (minutes)", "مدة المباراة بالدقائق");
 phrase("manualStatus", "Tournament visibility", "إظهار البطولة");
 phrase(
   "registrationHint",
-  "Dates include the full day in Riyadh. Leave the fee blank to use category rates or enter 0 for free entry. Leave maximum entries blank for no limit.",
-  "تشمل التواريخ اليوم كاملًا بتوقيت الرياض. اترك الرسوم فارغة لتطبيق أسعار الفئات أو أدخل صفرًا للتسجيل المجاني. اترك الحد الأقصى فارغًا للمشاركة دون حد.",
+  "Dates include the full day in Riyadh. Leave maximum entries blank for no limit.",
+  "تشمل التواريخ اليوم كاملًا بتوقيت الرياض. اترك الحد الأقصى فارغًا للمشاركة دون حد.",
 );
 phrase(
   "badEventDates",

@@ -114,7 +114,10 @@ const dateLabel = (iso) =>
         year: "numeric",
       })
     : "";
-const price = (fee) => `<bdi class="price"><small>${t("currency")}</small> ${fee}</bdi>`;
+const divisionFee = (event, id) => event?.[id + "_fee"] ?? event?.fee ?? null;
+const entryFee = (c = category()) => divisionFee(eventData, state.division) ?? c.fee[tier()];
+const feeAmount = (fee) => Number.isInteger(fee) ? String(fee) : Number(fee).toFixed(2);
+const price = (fee) => `<bdi class="price"><small>${t("currency")}</small> ${feeAmount(fee)}</bdi>`;
 const icons = {
   cloud: '<path d="M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.6 9a4.6 4.6 0 0 1-.6 9"/><path d="m8 15 3 3 5-6"/>',
   person: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
@@ -166,12 +169,22 @@ function toast(message) {
   $("toast").textContent = message;
   timer = setTimeout(() => ($("toast").textContent = ""), 2800);
 }
-function eventInfo(e) {
+function feeSummary(e, selected) {
+  const visible = selected ? [selected] : enabledDivisions(e);
+  const amounts = visible.map((id) => divisionFee(e, id));
+  const label = (amount) => amount === 0 ? t("freeEntry") : t("currency") + " " + feeAmount(amount);
+  if (amounts.every((amount) => amount == null)) return "";
+  if (amounts.every((amount) => amount === amounts[0])) return label(amounts[0]);
+  return visible.map((id, i) =>
+    t(id) + " · " + (amounts[i] == null ? t("categoryRates") : label(amounts[i]))
+  ).join("  /  ");
+}
+function eventInfo(e, selected) {
   return [
     [dateLabel(e.event_date), dateLabel(e.end_date)].filter(Boolean).join(" – "),
     e.venue,
     e.closes_on ? t("untilDate", { date: dateLabel(e.closes_on) }) : "",
-    e.fee != null ? t("currency") + " " + e.fee : "",
+    feeSummary(e, selected),
   ]
     .filter(Boolean)
     .map(html)
@@ -198,7 +211,7 @@ function shell() {
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
   $("hero").innerHTML =
     `<div class="eyebrow"><i></i>${t("basketball", { format: formatOf() })}</div><h1>${t("title")}</h1>
-    <div class="meta">${eventMeta()}</div><div id="event-info">${eventData ? eventInfo(eventData) : ""}</div>`;
+    <div class="meta">${eventMeta()}</div><div id="event-info">${eventData ? eventInfo(eventData, state.division) : ""}</div>`;
   $("progress").setAttribute("aria-label", t("progress"));
   $("progress").hidden = !!state.ref;
   $("progress").innerHTML = `<ol>${t("steps")
@@ -232,7 +245,7 @@ function categoryCards() {
         `<span class="cat-top">${kit(c.ink)}
           <span><strong>${t("categories")[i]}</strong><small>${ageHint(c)}</small></span>${tick}</span>
           <span class="cat-bottom"><span class="spots ${spots <= 3 ? "low" : ""}">${spots == null ? "" : t(spots === 1 ? "oneSpot" : spots === 2 ? "twoSpots" : "spots", { n: spots })}</span>
-          ${price(eventData?.fee ?? c.fee[tier()])}</span>`,
+          ${price(entryFee(c))}</span>`,
         "category",
       );
     })
@@ -328,7 +341,7 @@ function ticket() {
       ? ""
       : `<button class="link edit" type="button" data-step="${n}" aria-label="${t("edit")} · ${t("steps")[n - 1]}">${icon("edit")}${t("edit")}</button>`;
   const section = (name, n) => `<div class="section-head"><h3>${name}</h3>${edit(n)}</div>`;
-  const fee = Number(eventData?.fee ?? category().fee[tier()]);
+  const fee = entryFee();
   return `<article class="ticket">
     <div class="ticket-top"><strong>${state.ref ? t("ticket") : t("referencePreview")}</strong>
       <div>${state.ref ? `<small>${t("reference")}</small>` : ""}<bdi dir="ltr">${state.ref || formatOf() + "-" + (eventData?.event_date || today()).slice(0, 4) + "-XXXX"}</bdi></div></div>
@@ -349,7 +362,7 @@ function ticket() {
     }).join("")}</tbody></table></div>
     ${section(t("headings")[3], 4)}
     <div class="signed">${icon("check")}${t("accepted")}</div>
-    <div class="fees"><div>${t("fee")}${price(Number(fee))}</div><div>${t("fees")}${price(0)}</div>
+    <div class="fees"><div>${t("fee")}${price(fee)}</div><div>${t("fees")}${price(0)}</div>
     <div><b>${t("total")}</b>${price(fee)}</div></div>
     ${fee === 0 ? t("freeEntry") : state.ref ? `<b>${t("payment")}</b> · ${t("methods")[state.payment]}<p class="note">${t("paymentNotes")[state.payment]}</p>` : ""}
     </article>`;
@@ -358,7 +371,7 @@ function reviewStep() {
   return (
     ticket() +
     `${
-      eventData?.fee === 0
+      entryFee() === 0
         ? ""
         : `<fieldset class="methods"><legend>${t("payment")}</legend>
     ${t("methods")
@@ -370,13 +383,13 @@ function reviewStep() {
       offline
         ? `<p class="note">${t("local")}</p>`
         : `<section class="access"><h3>${t("captainAccess")}</h3>
-     <p class="note">${t(eventData?.fee === 0 ? "freeAccount" : "accessNote")}</p>${passwordFields()}<small class="error" role="alert" id="regError"></small></section>`
+     <p class="note">${t(entryFee() === 0 ? "freeAccount" : "accessNote")}</p>${passwordFields()}<small class="error" role="alert" id="regError"></small></section>`
     }`
   );
 }
 function confirmation() {
   return `<div class="success">${icon("check")}<h2 tabindex="-1">${t("done")}</h2></div>
-    <p class="note">${t(offline ? "local" : eventData?.fee === 0 ? "freeReceipt" : "receipt")}</p>${ticket()}
+    <p class="note">${t(offline ? "local" : entryFee() === 0 ? "freeReceipt" : "receipt")}</p>${ticket()}
     ${offline ? "" : `<a class="primary team-link" href="${portalUrl()}">${t("teamStats")}${icon("next")}</a>`}
     ${playerCards(teamFromDraft())}
     <div class="actions"><button type="button" class="primary" id="print">${icon("print")}${t("print")}</button>
@@ -466,7 +479,7 @@ function validate(step) {
   if (step === 4) {
     for (const k of consent) if (state[k] !== true) errors[k] = t("confirm");
   }
-  if (step === 5 && eventData?.fee !== 0 && !/^[0-2]$/.test(value("payment")))
+  if (step === 5 && entryFee() !== 0 && !/^[0-2]$/.test(value("payment")))
     errors.payment = t("selectPayment");
   return errors;
 }
@@ -605,6 +618,7 @@ form.addEventListener("input", (event) => {
   if (id === "jersey" || id === "custom") $("hex").textContent = state.jersey === "custom" ? next : "";
 
   if (id === "division") {
+    if (eventData) $("event-info").innerHTML = eventInfo(eventData, state.division);
     form.querySelector(".categories").innerHTML = categoryCards();
   }
   if (state.step === 2) $("preview").innerHTML = board();
@@ -781,7 +795,7 @@ function registrationData() {
   for (const k of [...consent, "substitute"]) out[k] = state[k];
   for (let i = 1; i <= count(); i++)
     for (const k of ["name", "number", "position", "height", "dob"]) out["p" + i + k] = value("p" + i + k);
-  if (eventData?.fee === 0) out.payment = "free";
+  if (entryFee() === 0) out.payment = "free";
   if (formatOf() === "5X5") out.rosterSize = count();
   return out;
 }
