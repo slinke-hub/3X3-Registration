@@ -71,6 +71,9 @@ function header(title) {
   document.title = t(title) + " · 3X3";
 }
 function loginPage(activate = false) {
+  dialog.close();
+  dialog.replaceChildren();
+  teamSearch = eventSearch = selectedEvent = "";
   roleFilter = "all";
   userFilter = "";
   inviteEmail = "";
@@ -121,11 +124,16 @@ function paint() {
         ? ["teamStats", "cards"]
         : ["games"];
   header(dashboard.role);
-  const showEvents = dashboard.events && tab !== "staff" && !activeGame;
-  root.innerHTML = `<div class="portal-top"><div><span class="eyebrow"><i></i>${t(dashboard.role)}</span>
+  const showEvents = dashboard.events && tab !== "staff" && tab !== "events" && !activeGame;
+  const adminDesk = dashboard.role === "admin" && !activeGame;
+  root.innerHTML = `${
+    adminDesk
+      ? adminTop()
+      : `<div class="portal-top"><div><span class="eyebrow"><i></i>${t(dashboard.role)}</span>
  <h2>${html(dashboard.team ? teamBy(dashboard.team).name : dashboard.displayName || dashboard.login)}</h2></div>
- ${activeGame ? button("back", "back") : button("refresh", "refresh", "link")}</div>
- ${activeGame ? "" : `<nav class="tabs">${tabs.map((k) => button("tab", k, k === tab ? "chosen" : "", k)).join("")}</nav>`}
+ ${activeGame ? button("back", "back") : button("refresh", "refresh", "link")}</div>`
+  }
+ ${activeGame ? "" : adminDesk ? adminNav(tabs) : `<nav class="tabs">${tabs.map((k) => button("tab", k, k === tab ? "chosen" : "", k)).join("")}</nav>`}
  <div class="error" id="problem" role="alert"></div>
  ${
    showEvents
@@ -139,16 +147,8 @@ function paint() {
  }
  <div id="view">${activeGame ? sheetView() : { events: eventView, teams: teamsView, staff: staffView, games: gamesView, teamStats: statsView, cards: () => playerCards(teamBy(dashboard.team)) }[tab]()}</div>`;
   if ($("qr")) drawQR().catch(showProblem);
+  if ($("eventDirectory")) revealSelectedEvent();
   if (activeGame) tickClock();
-}
-function eventView() {
-  const e = dashboard.events.find((x) => x.code === selectedEvent);
-  const url = location.origin + "/?event=" + encodeURIComponent(e.code);
-  return `<div class="qr-layout"><canvas id="qr" data-url="${html(url)}" aria-label="${t("scan")}"></canvas><div class="stack">
- <div class="tools"><h3>${html(e.title)}</h3>${button("editEvent", "editTournament", "outline", e.code)}</div>
- ${e.venue || e.event_date ? `<small>${eventInfo(e)}</small>` : ""}<p>${t(e.active ? "scan" : "closedEvent")}</p><small dir="ltr">${html(url)}</small>
- <div class="tools">${button("link", "link", "outline", url)}${button("qr", "downloadQR", "primary")}${button("toggleEvent", e.active ? "closeEvent" : "openEvent", "link", e.code)}</div></div></div>
- <form class="task" data-task="createEvent">${editInput("title", "eventName", "")}${submitButton("createEvent")}</form>`;
 }
 async function drawQR() {
   await vendor("qrcode");
@@ -156,21 +156,6 @@ async function drawQR() {
   if (el) await QRCode.toCanvas(el, el.dataset.url, { width: 720, margin: 4, errorCorrectionLevel: "M" });
 }
 const eventTeams = () => dashboard.teams.filter((x) => x.event === selectedEvent);
-function teamsView() {
-  return (
-    eventTeams()
-      .map((x) => {
-        const d = x.details;
-        return `<details class="block"><summary><bdi>${html(x.name)}</bdi> · ${html(x.ref)}</summary>
- <p>${t("categories")[x.category]} · ${t(x.division)} · ${html(d.city)} · ${html(x.tag)}</p>
- <p>${t("captain")} · ${html(d.p1name)} · <bdi>${html(d.p1email)}</bdi> · <bdi>${html(d.p1phone)}</bdi></p>
- <p>${t("payment")} · ${t("methods")[d.payment]} · ${price(categories[x.category].fee[Number(x.division === "pro")])}</p>
- ${x.roster.map((p, i) => `<p>#${p.number} · ${html(p.name)} · ${t("positions")[p.position]} · ${p.height} ${t("cm")} · <bdi>${html(d["p" + (i + 1) + "dob"])}</bdi></p>`).join("")}
- <small>${t("accepted")}</small>${playerCards(x)}</details>`;
-      })
-      .join("") || empty("noTeams")
-  );
-}
 const empty = (k) => `<p class="empty">${t(k)}</p>`;
 const staffRoles = ["scorer", "referee", "admin"];
 const roleChoices = () => staffRoles.map((k) => [k, t(k)]);
@@ -179,7 +164,7 @@ let roleFilter = "all",
   inviteEmail = "";
 function staffView() {
   return `<form class="task" data-task="invite">${inputField("login", "email", "email")}${combo("role", "role", roleChoices())}${submitButton("invite")}</form>
- ${invitation ? `<div class="block invitation"><h3>${html(t("inviteFor", { email: inviteEmail }))}</h3><p>${t("sendInvite")}</p><small dir="ltr">${html(invitation)}</small>${button("link", "link", "primary", invitation)}</div>` : ""}
+ ${inviteBlock()}
  <div class="fields account-filters"><div class="field"><label for="findUser">${t("findUser")}</label><input type="search" id="findUser" value="${html(userFilter)}"></div>
  ${combo("filterRole", "filterRole", [["all", t("allRoles")], ...roleChoices(), ["captain", t("captain")]], roleFilter)}</div>
  <div id="accountList">${accountList()}</div>`;
@@ -264,70 +249,45 @@ function editDialog(op, record) {
            record.enabled ? "yes" : "no",
          )
    }`;
-  dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${t(isEvent ? "editTournament" : "editAccount")}</h2>
-  <button id="dismiss" aria-label="${t("close")}" type="button">${icon("close")}</button></div>
-  <form id="admin-edit" data-task="${op}"><div class="modal-body">${fields}<small>${t(text)}</small></div>
-  <div class="error" role="alert" id="editError"></div><div class="actions">
-  <button type="button" id="cancel" class="outline">${t("cancel")}</button>${submitButton("saveChanges")}</div></form>`;
-  const editor = $("admin-edit");
-  $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
-  editor.onsubmit = (event) => {
-    event.preventDefault();
-    const data = Object.fromEntries(new FormData(editor));
-    const payload = isEvent
-      ? {
-          event: record.code,
-          title: data.titleEdit.trim(),
-          eventDate: data.eventDate,
-          venue: data.venueEdit.trim(),
-          active: data.active === "yes",
-        }
-      : {
-          userId: record.userId,
-          displayName: data.displayName.trim(),
-          email: data.email.trim().toLowerCase(),
-          phone: data.phone,
-          role: roleLocked ? record.role : data.roleEdit,
-          enabled: self || data.enabled === "yes",
-        };
-    if (
-      !isEvent &&
-      payload.role === "admin" &&
-      record.role !== "admin" &&
-      !confirm(t("grantAdmin", { email: payload.email }))
-    )
-      return;
-    locked(async () => {
-      editor.inert = true;
-      $("dismiss").disabled = true;
-      $("editError").textContent = "";
-      let result;
-      try {
-        result = await api(op, { ...payload, revision: record.revision });
-      } catch (e) {
-        if (e.message === "signIn") {
-          dialog.close();
-          throw e;
-        }
-        $("editError").textContent = messageFor(e);
+  adminForm(
+    t(isEvent ? "editTournament" : "editAccount"),
+    fields + `<small>${t(text)}</small>`,
+    op,
+    "saveChanges",
+    (data) => {
+      const payload = isEvent
+        ? {
+            event: record.code,
+            title: data.titleEdit.trim(),
+            eventDate: data.eventDate,
+            venue: data.venueEdit.trim(),
+            active: data.active === "yes",
+          }
+        : {
+            userId: record.userId,
+            displayName: data.displayName.trim(),
+            email: data.email.trim().toLowerCase(),
+            phone: data.phone,
+            role: roleLocked ? record.role : data.roleEdit,
+            enabled: self || data.enabled === "yes",
+          };
+      if (
+        !isEvent &&
+        payload.role === "admin" &&
+        record.role !== "admin" &&
+        !confirm(t("grantAdmin", { email: payload.email }))
+      )
         return;
-      } finally {
-        editor.inert = false;
-        $("dismiss").disabled = false;
-      }
-      dialog.close();
-      if (result.invite) setInvite(result.invite, payload.email);
+      return { ...payload, revision: record.revision };
+    },
+    (_, result) => {
       if (!isEvent) {
         userFilter = "";
         roleFilter = "all";
+        if (record.team && result.invite) result.ref = record.team;
       }
-      await loadDashboard();
-      toast(t("updated"));
-      if (result.invite) root.querySelector(".invitation").scrollIntoView({ block: "center" });
-    });
-  };
-  dialog.showModal();
-  editor.querySelector("input").focus();
+    },
+  );
 }
 dialog.addEventListener("cancel", (e) => {
   if (busy && portalMode) e.preventDefault();
@@ -444,7 +404,8 @@ document.addEventListener("click", (e) => {
       case "link":
         try {
           await navigator.clipboard.writeText(v);
-          toast(t("linkCopied"));
+          if (dialog.open && $("copyState")) $("copyState").textContent = t("linkCopied");
+          else toast(t("linkCopied"));
         } catch {
           prompt(t("link"), v);
         }
@@ -453,7 +414,27 @@ document.addEventListener("click", (e) => {
         await drawQR();
         downloadFile($("qr").toDataURL(), "3x3-registration.png");
         break;
+      case "newEvent":
+        createEventDialog();
+        break;
+      case "selectEvent":
+        selectedEvent = v;
+        teamSearch = "";
+        paint();
+        $("focusEvent").scrollIntoView({ block: "nearest" });
+        break;
+      case "editTeam":
+      case "editPlayer":
+      case "changeCaptain": {
+        const [ref, slot] = v.split("|");
+        editTeamDialog(teamBy(ref), slot ? "slot" + slot : action === "changeCaptain" ? "contact" : null);
+        break;
+      }
       case "tab":
+        if (v !== tab) {
+          userFilter = teamSearch = eventSearch = "";
+          roleFilter = "all";
+        }
         tab = v;
         invitation = "";
         paint();
@@ -498,14 +479,24 @@ document.addEventListener("click", (e) => {
         });
         await loadDashboard();
         break;
-      case "renew":
-        setInvite(
-          (await api("invite", { login: v, role: dashboard.staff.find((s) => s.login === v).role })).invite,
-          v,
-        );
+      case "renew": {
+        const account = dashboard.staff.find((s) => s.login === v);
+        if (account.team) {
+          const updated = await api("editTeam", {
+            ref: account.team,
+            revision: account.revision,
+            renewOnly: true,
+          });
+          setInvite(updated.invite, account.team);
+          await loadDashboard();
+          showSetupLink(account.team);
+          break;
+        }
+        setInvite((await api("invite", { login: v, role: account.role })).invite, v);
         await loadDashboard();
         root.querySelector(".invitation").scrollIntoView({ block: "center" });
         break;
+      }
       case "open":
         openGame(v);
         break;
@@ -539,6 +530,7 @@ root.addEventListener("change", (e) => {
   }
   if (e.target.id === "eventFilter") {
     selectedEvent = e.target.value;
+    teamSearch = "";
     paint();
   }
   if (e.target.id === "gameFilter") {

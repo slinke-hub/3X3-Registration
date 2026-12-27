@@ -282,7 +282,7 @@ phrase(
 phrase("admin", "Tournament admin", "إدارة البطولة");
 phrase("referee", "Referee", "حكم");
 phrase("scorer", "Scorekeeper", "مسجّل النتائج");
-phrase("events", "QR registrations", "رموز التسجيل");
+phrase("events", "Tournaments", "البطولات");
 phrase("teams", "Teams", "الفرق");
 phrase("games", "Games", "المباريات");
 phrase("staff", "Users", "المستخدمون");
@@ -455,3 +455,53 @@ phrase(
 phrase("inviteFor", "Setup link for {email}", "رابط تفعيل {email}");
 phrase("signInEmail", "Sign-in email", "بريد تسجيل الدخول");
 phrase("filterRole", "Filter by role", "تصفية حسب الدور");
+
+phrase("overview", "Tournament dashboard", "لوحة البطولات");
+phrase("newEvent", "New", "إنشاء");
+phrase("newTournament", "New tournament", "بطولة جديدة");
+phrase("findEvent", "Search tournaments or venues", "ابحث عن بطولة أو ملعب");
+phrase("recentTeams", "Recent registrations", "أحدث التسجيلات");
+phrase("viewAll", "View all", "عرض الكل");
+phrase("nextGame", "Next game", "المباراة القادمة");
+phrase("noUpcoming", "No upcoming games.", "لا توجد مباريات قادمة.");
+phrase("findTeam", "Search teams or players", "ابحث عن فريق أو لاعب");
+phrase("editTeam", "Edit team", "تعديل الفريق");
+phrase("teamInfo", "Team details", "بيانات الفريق");
+phrase("changeCaptain", "Change captain", "تغيير القائد");
+phrase(
+  "replaceAccess",
+  "Reset captain access and issue a new setup link",
+  "إعادة تعيين دخول القائد وإنشاء رابط تفعيل جديد",
+);
+phrase(
+  "handoffHelp",
+  "Send this private link and the team reference to the captain. It works once for 48 hours. To replace it, open Users.",
+  "أرسل هذا الرابط الخاص مع الرقم المرجعي للفريق إلى القائد. يُستخدم مرة واحدة خلال 48 ساعة. لتجديد الرابط، افتح صفحة المستخدمين.",
+);
+phrase(
+  "preserveAccess",
+  "Choose a different player to transfer access. Each player keeps their statistics.",
+  "اختر لاعبًا آخر لنقل صلاحية القائد إليه. يحتفظ كل لاعب بإحصائياته.",
+);
+phrase(
+  "handoffWarning",
+  "Saving signs out the previous captain and cancels the old password. Share the new setup link privately.",
+  "عند الحفظ ستنتهي جلسات القائد السابق وتُلغى كلمة مروره. شارك رابط التفعيل الجديد بشكل خاص.",
+);
+phrase(
+  "disabledCaptain",
+  "This team account is disabled. After a transfer, enable it in Users to issue a setup link.",
+  "حساب الفريق معطّل. بعد نقل القيادة، فعّل الحساب من صفحة المستخدمين لإصدار رابط التفعيل.",
+);
+phrase(
+  "confirmCaptain",
+  "Reset team access for {name}? This invalidates the current password, sessions and setup links.",
+  "هل تريد إعادة تعيين دخول الفريق للاعب {name}؟ ستُلغى كلمة المرور والجلسات وروابط التفعيل الحالية.",
+);
+phrase(
+  "sizeLocked",
+  "The roster size is fixed because a scoresheet has been saved. You can still correct player details or change the captain.",
+  "عدد اللاعبين ثابت بعد حفظ ورقة المباراة. يمكنك تعديل بيانات اللاعبين أو تغيير القائد.",
+);
+
+phrase("lastResult", "Latest result", "آخر نتيجة");
