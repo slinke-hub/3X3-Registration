@@ -86,6 +86,15 @@ async function run() {
       await page.keyboard.press("Escape");
       await closed();
       assert.equal(await page.evaluate(() => document.activeElement.id), "clear");
+
+      await page.focus("a.brand");
+      await page.keyboard.press("Enter");
+      await page.waitForSelector('[data-task="login"]');
+      assert.equal(await page.getAttribute("html", "lang"), lang);
+      await page.click('[data-action="forgot"]');
+      await page.waitForSelector('[data-task="requestReset"]');
+      await page.click("a.court-art");
+      await page.waitForSelector('[data-task="login"]');
     }
     assert.deepEqual(failures, []);
     console.log("English and Arabic modal checks passed.");

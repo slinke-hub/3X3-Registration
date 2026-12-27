@@ -797,7 +797,7 @@ function confirmDiscard() {
 }
 // Browser exits cannot show app UI. markDirty stores a per-tab draft for reloads.
 document.addEventListener("click", (event) => {
-  const link = event.target.closest("#portalLink");
+  const link = event.target.closest("#portalLink, .brand");
   if (!link || !dirty || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   locked(async () => {

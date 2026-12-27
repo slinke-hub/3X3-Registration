@@ -183,6 +183,10 @@ header {
   min-height: 62px;
 }
 .brand {
+  flex: none;
+  color: white;
+  padding-block: 4px;
+  border-radius: 10px;
   gap: 7px;
   font: italic 800 17px/1 var(--display);
   text-transform: uppercase;
@@ -192,8 +196,15 @@ header {
   font: 900 19px Cairo;
 }
 .brand img {
-  width: 53px;
+  width: clamp(56px, 18vw, 72px);
   height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.brand:focus-visible,
+.court-art:focus-visible {
+  outline: 3px solid var(--accent-orange-hover);
+  outline-offset: 2px;
 }
 #status {
   margin-inline-start: auto;
@@ -648,9 +659,6 @@ input:checked ~ * .tick .icon {
     gap: 4px;
     font-size: 15px;
   }
-  .brand img {
-    width: 46px;
-  }
   #status {
     font-size: 10px;
     gap: 3px;
@@ -687,9 +695,6 @@ input:checked ~ * .tick .icon {
   .brand {
     font-size: 22px;
     gap: 10px;
-  }
-  .brand img {
-    width: 68px;
   }
   #language span {
     min-width: 43px;

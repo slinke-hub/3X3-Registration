@@ -13,6 +13,7 @@ phrase("loginHint", "Sign in to manage your tournaments or team.", "سجّل ا�
 phrase("loginExample", "Email or team reference", "البريد أو الرقم المرجعي للفريق");
 phrase("showPassword", "Show password", "إظهار كلمة المرور");
 phrase("hidePassword", "Hide password", "إخفاء كلمة المرور");
+phrase("courtHome", "KD Court home", "الصفحة الرئيسية لـ KD Court");
 phrase("teamEntry", "Register a team", "تسجيل فريق");
 phrase("season", "2026 Season", "موسم 2026");
 phrase("size", "3–4 players per team", "3 إلى 4 لاعبين لكل فريق");

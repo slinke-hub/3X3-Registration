@@ -21,9 +21,6 @@ a {
     gap: 5px;
     font-size: 16px;
   }
-  .brand img {
-    width: 48px;
-  }
   #portalLink {
     font-size: 12px;
   }
@@ -35,11 +32,7 @@ a {
   #status .icon {
     display: none;
   }
-  .brand {
-    flex-direction: column;
-    font-size: 12px;
-    gap: 0;
-  }
+  .brand > span { display: none; }
   .top {
     gap: 8px;
   }
@@ -1510,10 +1503,6 @@ dialog:has(#settings) {
   border-radius: 10px;
   object-fit: contain;
 }
-.brand .event-logo {
-  width: 36px;
-  height: 36px;
-}
 .event-note {
   margin-bottom: 18px;
   padding: 14px;
@@ -1653,7 +1642,6 @@ dialog:has(#logoPick) {
 
 /* KD Court sign-in */
 .court-art { display: none; }
-.brand img:not(.event-logo) { width: 48px; height: 48px; object-fit: contain; }
 body.auth-page {
   isolation: isolate;
   position: relative;
@@ -1679,7 +1667,9 @@ body.auth-page {
   background: transparent;
   border: 0;
   backdrop-filter: none;
+  pointer-events: none;
 }
+.auth-page #language { pointer-events: auto; }
 .auth-page .top {
   max-width: 1440px;
   justify-content: flex-end;
@@ -1699,7 +1689,7 @@ body.auth-page {
 }
 .auth-page .court-art {
   display: block;
-  width: min(100%, 410px);
+  width: min(100%, 480px);
   aspect-ratio: 1;
   background:
     linear-gradient(#ff6700 0 83%, white 83%),
@@ -1793,7 +1783,7 @@ body.auth-page {
     padding: 44px 4px 30px;
     gap: 22px;
   }
-  .auth-page .court-art { width: clamp(106px, 20svh, 163px); }
+  .auth-page .court-art { width: clamp(124px, 23svh, 190px); }
   .auth-page::before { background-position: 75% 17%; background-size: 800px; }
   .auth-page .top { padding-inline: 0; }
   .auth-page #portal { padding: clamp(18px, 5.7vw, 30px); }
@@ -1802,7 +1792,7 @@ body.auth-page {
 }
 @media(max-height: 720px) and (max-width: 780px) {
   .auth-page main.wrap { padding-block: 30px 20px; gap: 12px; }
-  .auth-page .court-art { width: 96px; }
+  .auth-page .court-art { width: 114px; }
   .auth-page #portalLink { margin-top: 16px; padding-top: 14px; }
 }
 

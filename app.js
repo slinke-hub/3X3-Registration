@@ -183,8 +183,15 @@ function shell() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = ar ? "rtl" : "ltr";
   document.title = t("title") + " | KD Court";
+  const home = "?lang=" + state.lang;
+  const homeLabel = t("courtHome");
+  const signInLogo = document.querySelector(".court-art");
+  signInLogo.href = home;
+  signInLogo.setAttribute("aria-label", homeLabel);
   $("top").innerHTML =
-    `<div class="brand">${eventLogo(eventData) || '<img src="assets/kd-court.png" width="48" height="48" alt="KD Court">'}${eventData?.logo ? formatOf() : ""}</div>
+    `<a class="brand" href="${home}" aria-label="${homeLabel}">
+      ${eventLogo(eventData) || '<img src="assets/kd-court.png" width="72" height="72" alt="">'}${eventData?.logo ? `<span>${formatOf()}</span>` : ""}
+    </a>
     <span id="status"></span><a id="portalLink" href="${portalMode ? entryUrl() : portalUrl()}">${t(portalMode ? "register" : "portal")}</a><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
   $("hero").innerHTML =
