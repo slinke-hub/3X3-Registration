@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 98 39">
+  <g transform="translate(9 1) skewX(-13)">
+    <path id="three" fill="white" d="M1 0H27L30 3V15L26 18L30 21V33L26 37H0V28H19V22H5V14H19V9H1Z"/>
+    <use href="#three" x="58"/>
+    <path fill="#ff6b00" d="M28 4H40L44 11L49 4H61L50 18L61 33H49L44 26L39 33H27L38 18Z"/>
+  </g>
+</svg>
