@@ -1883,3 +1883,94 @@ body.auth-page {
 [dir="rtl"] .clock-preview strong { margin-inline: 0 auto; }
 #prompt-dialog:has(.primary) .actions { display: grid; grid-template-columns: 1fr 1.4fr; }
 #prompt-dialog:has(.primary) .actions button { padding-inline: 8px; }
+
+/* Public tournament selection and registration settings */
+.open-events,
+.category-switches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.event-choice,
+.category-switches label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid #35415a;
+  border-radius: 12px;
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+}
+.event-choice:hover,
+.event-choice:focus-visible,
+.category-switches label:focus-within {
+  border-color: var(--accent-orange);
+  background: #242e42;
+}
+.event-choice > span,
+.category-switches label > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 5px;
+}
+.event-choice .icon,
+.event-choice small { color: var(--accent-orange-hover); }
+.event-choice strong {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.event-choice > span > span,
+.category-switches small {
+  color: #bdcbe0;
+  font-size: 13px;
+}
+.registration-home .link { color: #51ddff; }
+.categories .category:only-of-type { grid-column: 1 / -1; }
+.category-switches { gap: 8px; }
+.category-switches label {
+  padding: 11px 12px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.category-switches small { font-weight: 400; }
+.category-switches input[type="checkbox"] {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+}
+.switch-track {
+  background: #566581;
+  width: 38px;
+  border-radius: 20px;
+  padding: 3px;
+  display: flex;
+  flex: none;
+}
+.switch-track::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+}
+.category-switches input:checked ~ .switch-track,
+.event-switch[aria-checked="true"] .switch-track {
+  background: var(--accent-orange);
+  justify-content: flex-end;
+}
+.category-switches input:checked ~ .switch-track::before,
+.event-switch[aria-checked="true"] .switch-track::before { background: #180d04; }
+.category-switches label:focus-within { outline: 2px solid var(--accent-orange-hover); }
+.category-switches label:has(:checked) { border-color: #985326; }
+@media (max-width: 640px) {
+  .open-events,
+  .category-switches { grid-template-columns: minmax(0, 1fr); }
+}

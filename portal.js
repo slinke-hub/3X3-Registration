@@ -518,8 +518,9 @@ document.addEventListener("click", (e) => {
       case "refresh":
         await loadDashboard();
         break;
+      case "editCategories":
       case "editEvent":
-        tournamentEditor(dashboard.events.find((e) => e.code === v));
+        tournamentEditor(dashboard.events.find((e) => e.code === v), action === "editCategories");
         break;
       case "editUser":
         editDialog(
@@ -538,6 +539,7 @@ document.addEventListener("click", (e) => {
           active: !event.active,
         });
         await loadDashboard();
+        root.querySelector('[data-action="toggleEvent"]')?.focus({ preventScroll: true });
         break;
       case "toggleStaff":
         const user = dashboard.staff.find((s) => s.login === v);

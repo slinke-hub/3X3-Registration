@@ -21,7 +21,7 @@ function adminNav(tabs) {
   return `<nav class="tabs desk-nav">${tabs.map((k, i) => `<button data-action="tab" data-value="${k}" class="${k === tab ? "chosen" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${icon(symbols[i])}${t(k)}</button>`).join("")}</nav>`;
 }
 function eventStatus(e) {
-  return `<span class="event-status ${e.accepting ? "accepting" : ""}">${t(e.accepting ? "openStatus" : "closedStatus")}</span>`;
+  return `<span class="event-status ${e.accepting ? "accepting" : ""}">${t(e.availability || (e.accepting ? "openStatus" : "closedStatus"))}</span>`;
 }
 function searchBox(id, key, query) {
   return `<div class="field finder"><label for="${id}" class="sr">${t(key)}</label><input id="${id}" type="search" placeholder="${t(key)}" value="${html(query)}"></div>`;
@@ -77,7 +77,12 @@ function eventView() {
  <div class="event-kicker">${eventLogo(e) || icon("trophy")} <bdi>${html(e.format)}</bdi> ${t("registrationStatus")} ${eventStatus(e)}</div>
  <h3>${html(e.title)}</h3>
  ${e.event_date || e.venue || e.closes_on || e.fee != null ? `<p>${eventInfo(e)}</p>` : ""}
- <div class="tools">${button("editEvent", "editTournament", "primary", e.code)}${button("toggleEvent", e.active ? "closeEvent" : "openEvent", "outline", e.code)}</div>
+ <div class="tools">
+ <button type="button" class="outline event-switch" role="switch" aria-checked="${e.active}" aria-label="${t("switchTournament")} · ${html(e.title)}" data-action="toggleEvent" data-value="${html(e.code)}">
+ <span class="switch-track" aria-hidden="true"></span>${t("switchTournament")} · ${t(e.active ? "onLabel" : "offLabel")}</button>
+ ${button("editEvent", "editTournament", "primary", e.code)}
+ <button type="button" class="outline" data-action="editCategories" data-value="${html(e.code)}">${t("manageCategories")} <bdi>${enabledCategories(e).length}/${categories.length}</bdi></button>
+ </div>
  </div>
  <div class="qr-card"><canvas id="qr" data-url="${html(url)}" aria-label="${t("scan")}"></canvas>
  <div>${button("qr", "downloadQR", "link")}${button("link", "link", "link", url)}</div></div>
@@ -287,7 +292,7 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
   editor.querySelector(".modal-body").scrollTop = 0;
   return editor;
 }
-function tournamentEditor(e = null) {
+function tournamentEditor(e = null, focusCategories = false) {
   const isEdit = !!e,
     lockedFormat = isEdit && dashboard.teams.some((x) => x.event === e.code),
     v = e || {};
@@ -315,12 +320,19 @@ function tournamentEditor(e = null) {
    "active",
    "manualStatus",
    [
-     ["yes", t("openStatus")],
-     ["no", t("closedStatus")],
+     ["yes", t("onLabel")],
+     ["no", t("offLabel")],
    ],
    v.active === false ? "no" : "yes",
  )}
  </section>
+ <section class="tournament-group" id="categorySettings" aria-labelledby="categoriesTitle">
+ <h3 id="categoriesTitle">${icon("ball")}${t("manageCategories")}</h3>
+ <div class="category-switches">${t("categories").map((label, i) =>
+   `<label><input type="checkbox" role="switch" value="${i}" ${enabledCategories(v).includes(String(i)) ? "checked" : ""}>
+     <span>${label}<small>${ageHint(categories[i])}</small></span><span class="switch-track" aria-hidden="true"></span></label>`
+ ).join("")}</div>
+ <small>${t("categoryHelp")}</small></section>
  <div class="field"><label for="description">${t("eventDescription")}</label>
  <textarea name="description" id="description" rows="3" maxlength="500" dir="auto">${html(v.description)}</textarea></div>
  <small>${t("editEventHint")}</small>`;
@@ -346,11 +358,16 @@ function tournamentEditor(e = null) {
         format: d.format || v.format,
         logo,
         active: d.active === "yes",
+        enabledCategories: Array.from(form.querySelectorAll("#categorySettings input:checked"), (input) => input.value),
         revision: v.revision,
         event: v.code,
       };
     },
   );
+  if (focusCategories) {
+    $("categorySettings").scrollIntoView({ block: "start" });
+    $("categorySettings").querySelector("input").focus({ preventScroll: true });
+  }
   function showLogo() {
     $("logoPreview").innerHTML = logo ? eventLogo({ logo }) : icon("plus");
     $("logoClear").hidden = !logo;

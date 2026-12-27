@@ -60,6 +60,7 @@ phrase(
 );
 phrase("adult", "Ages {n}+", "من عمر {n} سنة");
 phrase("under", "Under {n}", "أقل من {n} سنة");
+phrase("oneSpot", "1 spot left", "متبقي مكان واحد");
 phrase("spots", "{n} spots left", "متبقي {n} أماكن");
 phrase("twoSpots", "2 spots left", "متبقي مكانان");
 phrase("currency", "SAR", "ر.س");
@@ -297,6 +298,21 @@ phrase(
 phrase("admin", "Tournament admin", "إدارة البطولة");
 phrase("referee", "Referee", "حكم");
 phrase("scorer", "Scorekeeper", "مسجّل النتائج");
+phrase("chooseTournament", "Choose a tournament", "اختر البطولة");
+phrase("noOpenEvents", "No tournaments are open for registration right now.", "لا توجد بطولات متاحة للتسجيل حاليًا.");
+phrase("viewOpenEvents", "View open tournaments", "عرض البطولات المتاحة");
+phrase("tournamentOff", "Off", "متوقفة");
+phrase("switchTournament", "Tournament", "البطولة");
+phrase("onLabel", "On", "مفعّلة");
+phrase("offLabel", "Off", "متوقفة");
+phrase("eventFull", "Full", "مكتملة");
+phrase("opensLater", "Opens later", "قريبًا");
+phrase("categoriesOff", "All categories off", "جميع الفئات متوقفة");
+phrase("manageCategories", "Categories", "الفئات");
+phrase("categoryHelp",
+  "Only enabled categories appear for new teams in both divisions. Turn all off to hide this tournament.",
+  "تظهر الفئات المفعّلة فقط للفرق الجديدة في كلا المستويين. أوقف جميع الفئات لإخفاء البطولة.");
+phrase("registrationUpdated", "Registration options changed. Please review your selection.", "تغيّرت خيارات التسجيل. يرجى مراجعة اختيارك.");
 phrase("events", "Tournaments", "البطولات");
 phrase("teams", "Teams", "الفرق");
 phrase("games", "Games", "المباريات");
@@ -644,7 +660,7 @@ phrase("closesOn", "Registration closes", "إغلاق التسجيل");
 phrase("eventFee", "Registration fee (SAR)", "رسوم التسجيل (ر.س)");
 phrase("teamLimit", "Maximum entries", "الحد الأقصى للمشاركات");
 phrase("gameMinutes", "Game clock (minutes)", "مدة المباراة بالدقائق");
-phrase("manualStatus", "Registration switch", "حالة التسجيل");
+phrase("manualStatus", "Tournament visibility", "إظهار البطولة");
 phrase(
   "registrationHint",
   "Dates include the full day in Riyadh. Leave the fee blank to use category rates or enter 0 for free entry. Leave maximum entries blank for no limit.",

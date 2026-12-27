@@ -13,16 +13,19 @@ const palette = ["#183262", "#e33946", "#ffffff", "#08090b", "#f5b800", "#ff6b00
 const consent = ["game", "start", "ids", "accept"];
 const params = new URLSearchParams(location.search);
 // QR and team entry links carry an event. Bare and language-only URLs open sign-in.
-const portalMode = params.has("portal") || !params.has("event");
 const offline = location.protocol === "file:";
+const browseEvents = params.has("register") && !params.has("event") && !offline;
+const portalMode = params.has("portal") || (!params.has("event") && !browseEvents);
+let availableEvents = null;
 const eventCode = params.get("event") || "open";
 const key = "3x3-registration-v2-" + eventCode;
 let eventData = null,
   eventTitle = "",
   busy = false,
   entryError = "";
-const portalUrl = () => "?portal=1&lang=" + state.lang + "&event=" + encodeURIComponent(eventCode);
-const entryUrl = () => "?lang=" + state.lang + "&event=" + encodeURIComponent(eventCode);
+const portalUrl = () => "?portal=1&lang=" + state.lang + (browseEvents ? "" : "&event=" + encodeURIComponent(eventCode));
+const tournamentUrl = (code) => "?lang=" + state.lang + "&event=" + encodeURIComponent(code);
+const entryUrl = () => offline ? tournamentUrl(eventCode) : "?register=1&lang=" + state.lang;
 const $ = (id) => document.getElementById(id);
 const form = $("wizard"),
   dialog = $("dialog");
@@ -84,6 +87,7 @@ function t(name, data = {}) {
   const value = translations[state.lang][name];
   return typeof value === "string" ? value.replace(/{(\w+)}/g, (_, k) => data[k]) : value;
 }
+const enabledCategories = (e) => e?.enabled_categories ?? categories.map((_, i) => String(i));
 const category = () => categories[state.category];
 const tier = () => Number(state.division === "pro");
 const formatOf = () => (["5X5", "1V1"].includes(eventData?.format) ? eventData.format : "3X3");
@@ -208,15 +212,17 @@ function categoryStep() {
     <fieldset class="categories">${categoryCards()}</fieldset>${errorBox("category")}`;
 }
 function categoryCards() {
+  const options = enabledCategories(eventData);
   return `<legend class="sr">${t("category")}</legend>${categories
     .map((c, i) => {
+      if (!options.includes(String(i))) return "";
       const spots = offline ? c.spots[tier()] : eventData?.remaining;
       return radio(
         "category",
         i,
         `<span class="cat-top">${kit(c.ink)}
           <span><strong>${t("categories")[i]}</strong><small>${ageHint(c)}</small></span>${tick}</span>
-          <span class="cat-bottom"><span class="spots ${spots <= 3 ? "low" : ""}">${spots == null ? "" : t(spots === 2 ? "twoSpots" : "spots", { n: spots })}</span>
+          <span class="cat-bottom"><span class="spots ${spots <= 3 ? "low" : ""}">${spots == null ? "" : t(spots === 1 ? "oneSpot" : spots === 2 ? "twoSpots" : "spots", { n: spots })}</span>
           ${price(eventData?.fee ?? c.fee[tier()])}</span>`,
         "category",
       );
@@ -405,7 +411,8 @@ function validate(step) {
     if (phone && !/^\+?\d{7,15}$/.test(phone.replace(/[\s().-]/g, "")))
       errors[prefix + "phone"] = t("badPhone");
   }
-  if (step === 1 && !category()) errors.category = t("selectCategory");
+  if (step === 1 && (!category() || !enabledCategories(eventData).includes(state.category)))
+    errors.category = t("selectCategory");
   if (step === 2) {
     ["team", "tag", "city"].forEach(requireValue);
     if (value("tag") && !/^[A-Z]{3}$/.test(state.tag)) errors.tag = t("badTag");
@@ -509,7 +516,7 @@ function reference() {
 }
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (state.ref) return;
+  if (state.ref || browseEvents || entryError || (!offline && !eventData)) return;
   for (let n = 1; n <= state.step; n++) {
     if (Object.keys(validate(n)).length) {
       if (n !== state.step) go(n);
@@ -546,6 +553,8 @@ form.addEventListener("submit", async (event) => {
         state.ref = result.ref;
         state.receiptEvent = eventData;
       } catch (e) {
+        if (e.message === "closedEvent") return showClosedRegistration();
+        if (e.message === "conflict" && await refreshRegistration()) return;
         $("regError").textContent = messageFor(e);
         submit.textContent = t("submit");
         return;
@@ -672,6 +681,7 @@ function reset() {
     localStorage.removeItem(key);
   } catch {}
   state = initial(state.lang);
+  selectAvailableCategory();
   go(1);
   toast("");
   window.scrollTo({ top: 0, behavior: motion() });
@@ -704,8 +714,8 @@ document.addEventListener("click", async (event) => {
     case "language": {
       const y = scrollY;
       state.lang = state.lang === "en" ? "ar" : "en";
-      if (entryError) {
-        showEntryError();
+      if (entryError || browseEvents) {
+        showRegistrationHome();
         return;
       }
       toast("");
@@ -734,7 +744,13 @@ document.addEventListener("click", async (event) => {
       );
       break;
     case "another":
-      if (await ask("another", "card", state.ref, t("resetText"))) reset();
+      if (await ask("another", "card", state.ref, t("resetText"))) {
+        if (offline) reset();
+        else {
+          try { localStorage.removeItem(key); } catch {}
+          location.replace(tournamentUrl(eventCode));
+        }
+      }
       break;
     case "clear":
       if (await ask("clear", "trash", state.team || t("register"), t("clearText"))) reset();
@@ -759,36 +775,103 @@ function registrationData() {
   if (formatOf() === "5X5") out.rosterSize = count();
   return out;
 }
-function showEntryError() {
+function showClosedRegistration() {
+  entryError = "closedEvent";
+  eventData = null;
+  eventTitle = "";
+  showRegistrationHome();
+}
+function showRegistrationHome() {
   shell();
   $("progress").hidden = true;
-  form.innerHTML = `<div class="content"><h2>${msg(entryError)}</h2><a class="link" href="">${t("retry")}</a></div>`;
+  $("hero").innerHTML = `<div class="eyebrow"><i></i>KD Court</div><h1>${t("title")}</h1>`;
+  let body;
+  if (entryError || !availableEvents?.length) {
+    const closed = entryError === "closedEvent";
+    body = `<h2>${entryError ? msg(entryError) : t("noOpenEvents")}</h2>
+      <a class="link" href="${closed ? entryUrl() : ""}">${t(closed ? "viewOpenEvents" : "retry")}</a>`;
+  } else {
+    body = `<h2>${t("chooseTournament")}</h2>
+      <div class="open-events">${availableEvents.map((e) =>
+        `<a class="event-choice" href="${tournamentUrl(e.code)}">
+          ${eventLogo(e) || icon("trophy")}
+          <span><small><bdi>${html(e.format)}</bdi> · ${rosterLabel(e.format)}</small>
+          <strong><bdi>${html(e.title)}</bdi></strong><span>${eventInfo(e)}</span></span>${icon("next")}
+        </a>`).join("")}</div>`;
+  }
+  form.innerHTML = `<div class="content registration-home">${body}</div>`;
+}
+async function findTournaments() {
+  try {
+    const { events } = await api("openEvents");
+    if (events.length === 1) return location.replace(tournamentUrl(events[0].code));
+    availableEvents = events;
+    entryError = "";
+  } catch (e) {
+    entryError = e.message;
+  }
+  showRegistrationHome();
+}
+function updateRegistrationSettings(data) {
+  eventData = data;
+  eventTitle = data.title;
+  if (state.savedRevision !== data.revision) {
+    invalidateConsent();
+    state.savedRevision = data.revision;
+    if (formatOf() === "1V1") {
+      state.substitute = false;
+      state.reserves = 0;
+    }
+  }
+  selectAvailableCategory();
+}
+function selectAvailableCategory() {
+  const options = enabledCategories(eventData);
+  if (options.includes(state.category)) return;
+  state.category = options[0];
+  state.step = 1;
+  invalidateConsent();
+}
+// Recheck a returning tab without replacing a form while its settings are unchanged.
+async function refreshRegistration() {
+  if (browseEvents) return findTournaments();
+  if (!eventData || state.ref) return false;
+  try {
+    const data = await api("event", { event: eventCode });
+    if (state.ref || !eventData || data.revision === eventData.revision) return false;
+    updateRegistrationSettings(data);
+    go(1);
+    toast(t("registrationUpdated"));
+    return true;
+  } catch (e) {
+    if (e.message !== "closedEvent" || state.ref) return false;
+    showClosedRegistration();
+    return true;
+  }
+}
+if (!portalMode && !offline) {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !busy && !promptDialog.open) refreshRegistration();
+  });
 }
 async function start() {
   if (portalMode) return openPortal();
   if (!offline) {
-    shell();
-    $("progress").hidden = true;
+    $("hero").innerHTML = `<div class="eyebrow"><i></i>KD Court</div><h1>${t("title")}</h1>`;
+    if (browseEvents) return findTournaments();
     try {
       const data = await api("event", { event: eventCode });
       eventData = state.ref && state.receiptEvent ? state.receiptEvent : data;
     } catch (e) {
       if (!state.ref) {
         entryError = e.message;
-        showEntryError();
+        showRegistrationHome();
         return;
       }
       eventData = state.receiptEvent;
     }
-    eventTitle = eventData?.title || "";
-    if (!state.ref && state.savedRevision !== eventData.revision) {
-      if (restored) invalidateConsent();
-      state.savedRevision = eventData.revision;
-      if (formatOf() === "1V1") {
-        state.substitute = false;
-        state.reserves = 0;
-      }
-    }
+    if (state.ref) eventTitle = eventData?.title || "";
+    else updateRegistrationSettings(eventData);
   }
   if (!state.ref)
     for (let i = 1; i < state.step; i++)
