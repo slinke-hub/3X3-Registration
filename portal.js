@@ -3,6 +3,8 @@ const root = $("portal"),
   metricKeys = ["min", "pts", "reb", "ast", "stl", "blk", "to", "fls"];
 const setupToken = portalMode ? new URLSearchParams(location.hash.slice(1)).get("setup") : null;
 let resetToken = portalMode ? new URLSearchParams(location.hash.slice(1)).get("reset") : null;
+// Only retained in memory while the first-login password form is open.
+let temporaryLogin = null;
 let dashboard = null,
   tab = "",
   selectedEvent = "",
@@ -73,6 +75,7 @@ function header(title) {
   document.title = t(title) + " · KD Court";
 }
 function loginPage(activate = false, recover = false) {
+  if (!activate) temporaryLogin = null;
   promptDialog.close();
   dialog.close();
   dialog.replaceChildren();
@@ -95,7 +98,7 @@ function loginPage(activate = false, recover = false) {
   }
   root.innerHTML = `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div>
  <h2>${t(activate ? "setup" : "loginTitle")}</h2>
- ${activate ? "" : `<p class="login-hint">${t("loginHint")}</p>`}
+ ${activate && !temporaryLogin ? "" : `<p class="login-hint">${t(temporaryLogin ? "temporaryHint" : "loginHint")}</p>`}
  <form data-task="${activate ? "activate" : "login"}" class="stack">
  ${activate ? passwordFields() : `<div class="field login-field">
    <label for="login">${t("identifier")}</label>
@@ -366,12 +369,22 @@ root.addEventListener("submit", (e) => {
       const issue = passwordProblem(p.password, p.repeat);
       if (issue) throw Error(issue);
       delete p.repeat;
-      if (op === "activate") p.token = setupToken;
+      if (op === "activate" && !temporaryLogin) p.token = setupToken;
       if (op === "resetByEmail") p.token = resetToken;
     }
     if (op === "invite" && p.role === "admin" && !(await confirmAdmin(p.login))) return;
     if (op === "schedule") p.tip = new Date(p.tip).toISOString();
-    const result = await api(op, p);
+    const result = op === "activate" && temporaryLogin
+      ? await api("login", { ...temporaryLogin, newPassword: p.password })
+      : await api(op, p);
+    if (op === "login" && result.changeRequired) {
+      temporaryLogin = { login: p.login, password: p.password };
+      f.reset();
+      loginPage(true);
+      $("password").focus();
+      return;
+    }
+    if (op === "activate") temporaryLogin = null;
     if (op === "requestReset") {
       f.innerHTML = '<p class="mail-sent" role="status">' + icon("check") + t("mailSent") + "</p>";
       return;

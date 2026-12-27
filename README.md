@@ -54,6 +54,12 @@ From the dashboard, select your avatar or **My profile**. The profile menu is av
 - At sign-in, choose **Forgot password?** and enter the registered email or team reference. A paired sender delivers a single-use link valid for 30 minutes from the request. The password changes only after the new password is submitted. **Use a recovery code** remains available if email is unavailable.
 - If a user has no backup code, another admin can verify their identity and select **Users → Reset code**. The admin enters their own password and privately delivers the temporary code. It expires in 30 minutes and leaves the current password valid until used.
 
+## Temporary access
+
+A pending staff account can use a temporary password when email setup fails. Sign in with the invited email and temporary password, then choose a different password before accessing the dashboard. Use **My profile → Password** for later changes.
+
+Only provision a unique bcrypt hash on the intended pending account in a privileged transaction. Clear its previous setup hash and pending mail, and set a short expiry. Resending the invitation revokes temporary access. Never store passwords in source control.
+
 ## Email delivery
 
 Keep `supabase/mail/ResetDelivery.gs` in a private Google Apps Script project owned by the approved sender. When changing environments, update the fixed gateway and portal URLs. Run `install` once to authorize the one-minute trigger and generate its private delivery key. Pair only the SHA-256 fingerprint printed in the execution log using a privileged database connection.
@@ -71,7 +77,7 @@ Check `heartbeat` and `remaining` in `court3.mail_sender`. Email requests pause 
 
 - Vercel serves the site root and the same-origin Node function in `api/court.js`. No build command is required. Opening `index.html` from disk provides a local preview only.
 - An isolated Supabase schema named `court3` holds tournament accounts, hashed credentials, sessions, events, teams and games. Existing basketball platform tables and Auth accounts are separate.
-- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql`, `db/006_email_reset.sql`, `db/007_sender_checkin.sql`, `db/008_staff_invitations.sql` and `db/009_admin_deletion.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
+- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql`, `db/006_email_reset.sql`, `db/007_sender_checkin.sql`, `db/008_staff_invitations.sql`, `db/009_admin_deletion.sql` and `db/010_temporary_password.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
 - Deploy `court3-gateway` using Supabase Functions with JWT verification off. It handles registration logins and verifies app sessions via the service-only database function. Set Vercel's `COURT_GATEWAY` to the deployed function URL when using a different project. Keep service credentials in Supabase.
 - Provision the initial admin privately with an expiring setup hash. Use a random 32-byte token encoded as hexadecimal, store the SHA-256 digest of its hex text in `court3.accounts.setup_hash` and deliver the token in a private URL fragment on the portal. Never commit setup links, passwords or secret keys.
 - The server uses bcrypt password hashes and twelve-hour sessions. The browser receives a secure HttpOnly cookie. Registration drafts and the latest ticket per event stay on the device. Use a trusted device and clear local entries after printing on shared equipment. Account sign-out is separate from clearing a local ticket.

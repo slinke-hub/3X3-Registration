@@ -259,6 +259,11 @@ phrase(
 );
 phrase("mismatch", "Passwords don’t match.", "كلمتا المرور غير متطابقتين.");
 phrase("badInvite", "This setup link is expired or already used.", "رابط التفعيل منتهي الصلاحية أو مستخدم.");
+phrase(
+  "temporaryHint",
+  "Your temporary password was accepted. Choose a different password to access your account.",
+  "تم قبول كلمة المرور المؤقتة. اختر كلمة مرور مختلفة للدخول إلى حسابك.",
+);
 phrase("setup", "Set your password", "تعيين كلمة المرور");
 phrase("identifier", "Staff email or team reference", "بريد الموظف أو الرقم المرجعي للفريق");
 phrase(
