@@ -561,3 +561,146 @@ a {
     display: inline;
   }
 }
+
+/* Administration */
+.meta {
+  flex-wrap: wrap;
+}
+.meta > span:first-of-type,
+#event-info {
+  max-width: min(100%, 440px);
+  overflow-wrap: anywhere;
+}
+#event-info:not(:empty) {
+  margin-top: 7px;
+  color: #edf3fe;
+  font-weight: 600;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #070c16;
+}
+.qr-layout .tools h3 {
+  flex: 1 1 166px;
+}
+.account-filters {
+  margin-block: 24px 12px;
+}
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 2px;
+  border-bottom: 1px solid #2c3951;
+}
+.account-info {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.account-title,
+.account-tags {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.account-title {
+  font-size: 16px;
+  margin-bottom: 3px;
+}
+.account-info small {
+  width: fit-content;
+}
+.account-tags {
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.role-tag {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #1e394a;
+  color: #78ddfb;
+}
+.role-tag.admin {
+  background: #482b1c;
+  color: #ffae6e;
+}
+.role-tag.captain {
+  color: #ffda72;
+  background: #423721;
+}
+.role-tag.referee {
+  background: #322c54;
+  color: #cab8ff;
+}
+.account-status {
+  color: #50dfad;
+}
+.account-status:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+  margin-inline-end: 6px;
+}
+.account-status.pending {
+  color: #ffce6a;
+}
+.account-status.inactiveStatus {
+  color: #ff9898;
+}
+.invitation .primary {
+  margin-top: 16px;
+}
+#admin-edit {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#admin-edit .modal-body {
+  display: grid;
+  gap: 14px;
+  padding: 4px;
+  line-height: 1.45;
+}
+#admin-edit .account-tags {
+  margin: 0;
+}
+#admin-edit .actions {
+  margin-top: 10px;
+}
+#admin-edit input[type="date"] {
+  min-width: 0;
+}
+#admin-edit .field {
+  min-width: 0;
+}
+@media (max-width: 580px) {
+  .account-row > .tools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  #admin-edit .actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  #admin-edit button {
+    padding-inline: 10px;
+    min-width: 0;
+  }
+  #admin-edit .primary .icon {
+    display: none;
+  }
+  #event-info:not(:empty) {
+    font-size: 11px;
+  }
+  .meta > span:first-of-type {
+    max-width: 60%;
+  }
+}

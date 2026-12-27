@@ -16,7 +16,8 @@ const portalMode = params.has("portal");
 const offline = location.protocol === "file:";
 const eventCode = params.get("event") || "open";
 const key = "3x3-registration-v2-" + eventCode;
-let eventTitle = "",
+let eventData = null,
+  eventTitle = "",
   busy = false,
   entryError = "";
 const portalUrl = () => "?portal=1&lang=" + state.lang + "&event=" + encodeURIComponent(eventCode);
@@ -132,6 +133,12 @@ function toast(message) {
   $("toast").textContent = message;
   timer = setTimeout(() => ($("toast").textContent = ""), 2800);
 }
+function eventInfo(e) {
+  return [e.event_date ? dateLabel(e.event_date) : "", e.venue].filter(Boolean).map(html).join(" · ");
+}
+function eventMeta() {
+  return `${icon("calendar")}<span>${html(eventTitle) || t("season")}</span><b></b>${icon("users")}<span>${t("size")}</span>`;
+}
 function shell() {
   const ar = state.lang === "ar";
   document.documentElement.lang = state.lang;
@@ -142,7 +149,7 @@ function shell() {
     <span id="status"></span><a id="portalLink" href="${portalMode ? entryUrl() : portalUrl()}">${t(portalMode ? "register" : "portal")}</a><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
   $("hero").innerHTML = `<div class="eyebrow"><i></i>${t("sport")}</div><h1>${t("title")}</h1>
-    <div class="meta">${icon("calendar")}${html(eventTitle) || t("season")}<b></b>${icon("users")}${t("size")}</div>`;
+    <div class="meta">${eventMeta()}</div><div id="event-info">${eventData ? eventInfo(eventData) : ""}</div>`;
   $("progress").setAttribute("aria-label", t("progress"));
   $("progress").hidden = !!state.ref;
   $("progress").innerHTML = `<ol>${t("steps")
@@ -674,7 +681,12 @@ async function start() {
     }
     try {
       const data = await api("event", { event: eventCode });
-      if (eventCode !== "open") eventTitle = data.title;
+      eventData = data;
+      if (eventCode !== "open" || data.title !== "3X3 • 2026") eventTitle = data.title;
+      if (eventCode === "open") {
+        $("hero").querySelector(".meta").innerHTML = eventMeta();
+        $("event-info").innerHTML = eventInfo(data);
+      }
     } catch (e) {
       if (!state.ref && (eventCode !== "open" || e.message === "closedEvent")) {
         entryError = e.message;

@@ -285,7 +285,7 @@ phrase("scorer", "Scorekeeper", "مسجّل النتائج");
 phrase("events", "QR registrations", "رموز التسجيل");
 phrase("teams", "Teams", "الفرق");
 phrase("games", "Games", "المباريات");
-phrase("staff", "Staff", "الطاقم");
+phrase("staff", "Users", "المستخدمون");
 phrase("event", "Tournament", "البطولة");
 phrase("createEvent", "Create registration QR", "إنشاء رمز التسجيل");
 phrase("link", "Copy link", "نسخ الرابط");
@@ -403,3 +403,55 @@ phrase(
   "Offline preview only. Use the live site to submit a team.",
   "معاينة محلية فقط. استخدم الموقع المباشر لإرسال التسجيل.",
 );
+
+phrase("editTournament", "Edit tournament", "تعديل البطولة");
+phrase("eventDate", "Tournament date", "تاريخ البطولة");
+phrase("eventName", "Tournament name", "اسم البطولة");
+phrase("registrationStatus", "Registration", "التسجيل");
+phrase("openStatus", "Open", "مفتوح");
+phrase("closedStatus", "Closed", "مغلق");
+phrase(
+  "editEventHint",
+  "Existing QR codes and registrations stay linked. Game times and courts are managed separately.",
+  "تبقى رموز التسجيل والفرق مرتبطة بالبطولة. تُدار مواعيد المباريات وملاعبها بشكل منفصل.",
+);
+phrase("optional", "Optional", "اختياري");
+phrase("saveChanges", "Save changes", "حفظ التغييرات");
+phrase("updated", "Changes saved", "حُفظت التغييرات");
+phrase("editAccount", "Edit user", "تعديل المستخدم");
+phrase("displayName", "Display name", "الاسم المعروض");
+phrase("self", "You", "أنت");
+phrase("accessStatus", "Account access", "حالة الحساب");
+phrase("activeStatus", "Enabled", "مفعّل");
+phrase("inactiveStatus", "Disabled", "معطّل");
+phrase("allRoles", "All roles", "جميع الأدوار");
+phrase("findUser", "Search by name, email or team", "ابحث بالاسم أو البريد أو الفريق");
+phrase("noMatches", "No matching users.", "لا يوجد مستخدمون مطابقون.");
+phrase(
+  "selfNote",
+  "You can edit your name and sign-in email. You can’t disable your own account or change your own role.",
+  "يمكنك تعديل اسمك وبريد تسجيل الدخول. لا يمكنك تعطيل حسابك أو تغيير دورك بنفسك.",
+);
+phrase(
+  "captainNote",
+  "The captain signs in with the team reference. Changes update the roster and player card. Use a separate staff account for tournament duties.",
+  "يدخل القائد بالرقم المرجعي للفريق. تنعكس التعديلات على قائمة الفريق والبطاقة. استخدم حساب طاقم منفصل لمهام البطولة.",
+);
+phrase(
+  "pendingNote",
+  "Changing the email or role replaces the pending setup link. Share the new link privately.",
+  "تغيير البريد أو الدور يستبدل رابط التفعيل المعلّق. شارك الرابط الجديد بشكل خاص.",
+);
+phrase(
+  "editNote",
+  "Changing the sign-in email or role ends current sessions. The existing password stays the same.",
+  "تغيير بريد الدخول أو الدور ينهي الجلسات الحالية. تبقى كلمة المرور دون تغيير.",
+);
+phrase(
+  "grantAdmin",
+  "Give {email} full access to all tournaments, registrations and user roles?",
+  "هل تريد منح {email} صلاحية إدارة جميع البطولات والتسجيلات وأدوار المستخدمين؟",
+);
+phrase("inviteFor", "Setup link for {email}", "رابط تفعيل {email}");
+phrase("signInEmail", "Sign-in email", "بريد تسجيل الدخول");
+phrase("filterRole", "Filter by role", "تصفية حسب الدور");

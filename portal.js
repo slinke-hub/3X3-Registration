@@ -34,7 +34,7 @@ function passwordProblem(a, b) {
   if (a !== b) return "mismatch";
 }
 function inputField(id, label, type = "text", extra = "") {
-  return `<div class="field"><label for="${id}">${t(label)}</label><input name="${id}" id="${id}" type="${type}" required maxlength="100" ${extra}></div>`;
+  return `<div class="field"><label for="${id}">${t(label)}</label><input name="${id}" id="${id}" type="${type}" required maxlength="${id === "login" ? 180 : 100}" ${extra}></div>`;
 }
 function button(action, label, style = "outline", value = "", extra = "") {
   return `<button type="button" class="${style}" data-action="${action}" data-value="${html(value)}" ${extra}>${html(t(label))}</button>`;
@@ -71,6 +71,9 @@ function header(title) {
   document.title = t(title) + " · 3X3";
 }
 function loginPage(activate = false) {
+  roleFilter = "all";
+  userFilter = "";
+  inviteEmail = "";
   selection = "";
   rows = [];
   dashboard = null;
@@ -101,6 +104,8 @@ async function openPortal() {
 }
 async function loadDashboard() {
   dashboard = await api("dashboard");
+  if (invitation && !dashboard.staff?.some((s) => s.login === inviteEmail && s.pending && s.enabled))
+    invitation = "";
   if (dashboard.team) tab = "teamStats";
   else if (!tab || tab === "teamStats") tab = dashboard.role === "admin" ? "events" : "games";
   if (dashboard.events && !dashboard.events.some((e) => e.code === selectedEvent))
@@ -118,7 +123,7 @@ function paint() {
   header(dashboard.role);
   const showEvents = dashboard.events && tab !== "staff" && !activeGame;
   root.innerHTML = `<div class="portal-top"><div><span class="eyebrow"><i></i>${t(dashboard.role)}</span>
- <h2>${html(dashboard.team ? teamBy(dashboard.team).name : dashboard.login)}</h2></div>
+ <h2>${html(dashboard.team ? teamBy(dashboard.team).name : dashboard.displayName || dashboard.login)}</h2></div>
  ${activeGame ? button("back", "back") : button("refresh", "refresh", "link")}</div>
  ${activeGame ? "" : `<nav class="tabs">${tabs.map((k) => button("tab", k, k === tab ? "chosen" : "", k)).join("")}</nav>`}
  <div class="error" id="problem" role="alert"></div>
@@ -140,9 +145,10 @@ function eventView() {
   const e = dashboard.events.find((x) => x.code === selectedEvent);
   const url = location.origin + "/?event=" + encodeURIComponent(e.code);
   return `<div class="qr-layout"><canvas id="qr" data-url="${html(url)}" aria-label="${t("scan")}"></canvas><div class="stack">
- <h3>${html(e.title)}</h3><p>${t(e.active ? "scan" : "closedEvent")}</p><small dir="ltr">${html(url)}</small>
+ <div class="tools"><h3>${html(e.title)}</h3>${button("editEvent", "editTournament", "outline", e.code)}</div>
+ ${e.venue || e.event_date ? `<small>${eventInfo(e)}</small>` : ""}<p>${t(e.active ? "scan" : "closedEvent")}</p><small dir="ltr">${html(url)}</small>
  <div class="tools">${button("link", "link", "outline", url)}${button("qr", "downloadQR", "primary")}${button("toggleEvent", e.active ? "closeEvent" : "openEvent", "link", e.code)}</div></div></div>
- <form class="task" data-task="createEvent">${inputField("title", "event", "text", 'placeholder="' + t("event") + '"')}${submitButton("createEvent")}</form>`;
+ <form class="task" data-task="createEvent">${editInput("title", "eventName", "")}${submitButton("createEvent")}</form>`;
 }
 async function drawQR() {
   await vendor("qrcode");
@@ -166,24 +172,166 @@ function teamsView() {
   );
 }
 const empty = (k) => `<p class="empty">${t(k)}</p>`;
+const staffRoles = ["scorer", "referee", "admin"];
+const roleChoices = () => staffRoles.map((k) => [k, t(k)]);
+let roleFilter = "all",
+  userFilter = "",
+  inviteEmail = "";
 function staffView() {
-  return `<form class="task" data-task="invite">${inputField("login", "email", "email")}${combo(
-    "role",
-    "role",
-    ["scorer", "referee"].map((k) => [k, t(k)]),
-  )}${submitButton("invite")}</form>
- ${invitation ? `<div class="block"><p>${t("sendInvite")}</p><small dir="ltr">${html(invitation)}</small>${button("link", "link", "primary", invitation)}</div>` : ""}
- ${
-   (dashboard.staff || [])
-     .map(
-       (
-         s,
-       ) => `<div class="block tools"><div><bdi>${html(s.login)}</bdi><small>${t(s.role)} ${s.pending ? " · " + t("pending") : ""}</small></div>
- ${s.pending && s.enabled ? button("renew", "renew", "link", s.login) : ""}${button("toggleStaff", s.enabled ? "disable" : "enable", "outline", s.login)}</div>`,
-     )
-     .join("") || empty("noStaff")
- }`;
+  return `<form class="task" data-task="invite">${inputField("login", "email", "email")}${combo("role", "role", roleChoices())}${submitButton("invite")}</form>
+ ${invitation ? `<div class="block invitation"><h3>${html(t("inviteFor", { email: inviteEmail }))}</h3><p>${t("sendInvite")}</p><small dir="ltr">${html(invitation)}</small>${button("link", "link", "primary", invitation)}</div>` : ""}
+ <div class="fields account-filters"><div class="field"><label for="findUser">${t("findUser")}</label><input type="search" id="findUser" value="${html(userFilter)}"></div>
+ ${combo("filterRole", "filterRole", [["all", t("allRoles")], ...roleChoices(), ["captain", t("captain")]], roleFilter)}</div>
+ <div id="accountList">${accountList()}</div>`;
 }
+function accountList() {
+  const needle = userFilter.trim().toLowerCase();
+  return (
+    dashboard.staff
+      .filter(
+        (s) =>
+          (roleFilter === "all" || s.role === roleFilter) &&
+          [s.login, s.email, s.displayName, s.team, teamBy(s.team)?.name].some((field) =>
+            field?.toLowerCase().includes(needle),
+          ),
+      )
+      .map((s) => {
+        const self = s.login === dashboard.login;
+        const status = !s.enabled ? "inactiveStatus" : s.pending ? "pending" : "activeStatus";
+        return `<article class="account-row">
+    <div class="account-info"><div class="account-title"><strong><bdi>${html(s.displayName || s.email)}</bdi></strong>${self ? `<span class="badge">${t("self")}</span>` : ""}</div>
+    ${s.displayName ? `<small dir="auto">${html(s.email)}</small>` : ""}
+    ${s.team ? `<small>${html(teamBy(s.team).name)} · <bdi>${html(s.team)}</bdi></small>` : ""}
+    <div class="account-tags"><span class="role-tag ${s.role}">${t(s.role)}</span><span class="account-status ${status}">${t(status)}</span></div></div>
+    <div class="tools">${s.pending && s.enabled ? button("renew", "renew", "link", s.login) : ""}
+    ${!self && !s.pending ? button("toggleStaff", s.enabled ? "disable" : "enable", "link", s.login) : ""}
+    ${button("editUser", "edit", "outline", s.userId, `aria-label="${t("editAccount")} · ${html(s.email)}"`)}</div>
+   </article>`;
+      })
+      .join("") || empty("noMatches")
+  );
+}
+root.addEventListener("input", (e) => {
+  if (e.target.id === "findUser") {
+    userFilter = e.target.value;
+    $("accountList").innerHTML = accountList();
+  }
+});
+function editInput(id, key, val, type = "text", max = 80, optional = false) {
+  return `<div class="field"><label for="${id}">${t(key)}${optional ? " · " + t("optional") : ""}</label>
+ <input id="${id}" name="${id}" type="${type}" value="${html(val)}" maxlength="${max}" ${optional ? "" : "required"} ${["email", "tel"].includes(type) ? 'dir="ltr"' : ""}></div>`;
+}
+function editDialog(op, record) {
+  const isEvent = op === "editEvent",
+    self = record.login === dashboard.login;
+  const roleLocked = record.team || self;
+  const text = isEvent
+    ? "editEventHint"
+    : self
+      ? "selfNote"
+      : record.team
+        ? "captainNote"
+        : record.pending
+          ? "pendingNote"
+          : "editNote";
+  const fields = isEvent
+    ? `${editInput("titleEdit", "eventName", record.title)}
+   ${editInput("eventDate", "eventDate", record.event_date, "date", 10, true)}
+   ${editInput("venueEdit", "venue", record.venue, "text", 100, true)}
+   ${combo(
+     "active",
+     "registrationStatus",
+     [
+       ["yes", t("openStatus")],
+       ["no", t("closedStatus")],
+     ],
+     record.active ? "yes" : "no",
+   )}`
+    : `${editInput("displayName", "displayName", record.displayName, "text", 80, !record.team)}
+   ${editInput("email", record.team ? "email" : "signInEmail", record.email, "email", record.team ? 80 : 180)}
+   ${record.team ? editInput("phone", "phone", record.phone, "tel") : ""}
+   ${roleLocked ? `<div class="account-tags"><span class="role-tag ${record.role}">${t(record.role)}</span><bdi>${html(record.team || t("self"))}</bdi></div>` : combo("roleEdit", "role", roleChoices(), record.role)}
+   ${
+     self
+       ? ""
+       : combo(
+           "enabled",
+           "accessStatus",
+           [
+             ["yes", t("activeStatus")],
+             ["no", t("inactiveStatus")],
+           ],
+           record.enabled ? "yes" : "no",
+         )
+   }`;
+  dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${t(isEvent ? "editTournament" : "editAccount")}</h2>
+  <button id="dismiss" aria-label="${t("close")}" type="button">${icon("close")}</button></div>
+  <form id="admin-edit" data-task="${op}"><div class="modal-body">${fields}<small>${t(text)}</small></div>
+  <div class="error" role="alert" id="editError"></div><div class="actions">
+  <button type="button" id="cancel" class="outline">${t("cancel")}</button>${submitButton("saveChanges")}</div></form>`;
+  const editor = $("admin-edit");
+  $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
+  editor.onsubmit = (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(editor));
+    const payload = isEvent
+      ? {
+          event: record.code,
+          title: data.titleEdit.trim(),
+          eventDate: data.eventDate,
+          venue: data.venueEdit.trim(),
+          active: data.active === "yes",
+        }
+      : {
+          userId: record.userId,
+          displayName: data.displayName.trim(),
+          email: data.email.trim().toLowerCase(),
+          phone: data.phone,
+          role: roleLocked ? record.role : data.roleEdit,
+          enabled: self || data.enabled === "yes",
+        };
+    if (
+      !isEvent &&
+      payload.role === "admin" &&
+      record.role !== "admin" &&
+      !confirm(t("grantAdmin", { email: payload.email }))
+    )
+      return;
+    locked(async () => {
+      editor.inert = true;
+      $("dismiss").disabled = true;
+      $("editError").textContent = "";
+      let result;
+      try {
+        result = await api(op, { ...payload, revision: record.revision });
+      } catch (e) {
+        if (e.message === "signIn") {
+          dialog.close();
+          throw e;
+        }
+        $("editError").textContent = messageFor(e);
+        return;
+      } finally {
+        editor.inert = false;
+        $("dismiss").disabled = false;
+      }
+      dialog.close();
+      if (result.invite) setInvite(result.invite, payload.email);
+      if (!isEvent) {
+        userFilter = "";
+        roleFilter = "all";
+      }
+      await loadDashboard();
+      toast(t("updated"));
+      if (result.invite) root.querySelector(".invitation").scrollIntoView({ block: "center" });
+    });
+  };
+  dialog.showModal();
+  editor.querySelector("input").focus();
+}
+dialog.addEventListener("cancel", (e) => {
+  if (busy && portalMode) e.preventDefault();
+});
 const tipDate = (g) =>
   new Date(g.tip).toLocaleString(state.lang === "ar" ? "ar-EG" : "en-GB", {
     dateStyle: "medium",
@@ -233,7 +381,8 @@ async function locked(fn) {
     root.removeAttribute("aria-busy");
   }
 }
-function setInvite(secret) {
+function setInvite(secret, email) {
+  inviteEmail = email.trim().toLowerCase();
   invitation = location.origin + "/?portal=1&lang=" + state.lang + "#setup=" + secret;
 }
 root.addEventListener("submit", (e) => {
@@ -248,10 +397,15 @@ root.addEventListener("submit", (e) => {
       delete p.repeat;
       p.token = setupToken;
     }
+    if (op === "invite" && p.role === "admin" && !confirm(t("grantAdmin", { email: p.login }))) return;
     if (op === "schedule") p.tip = new Date(p.tip).toISOString();
     const result = await api(op, p);
     if (result.event) selectedEvent = result.event;
-    if (result.invite) setInvite(result.invite);
+    if (result.invite) {
+      setInvite(result.invite, p.login);
+      userFilter = "";
+      roleFilter = "all";
+    }
     if (op === "activate" || op === "login") f.reset();
     await loadDashboard();
     if (result.id) openGame(result.id);
@@ -307,20 +461,50 @@ document.addEventListener("click", (e) => {
       case "refresh":
         await loadDashboard();
         break;
+      case "editEvent":
+        editDialog(
+          action,
+          dashboard.events.find((e) => e.code === v),
+        );
+        break;
+      case "editUser":
+        editDialog(
+          action,
+          dashboard.staff.find((s) => s.userId === v),
+        );
+        break;
       case "toggleEvent":
-        await api(action, { event: v });
+        const event = dashboard.events.find((e) => e.code === v);
+        await api("editEvent", {
+          event: v,
+          revision: event.revision,
+          title: event.title,
+          venue: event.venue,
+          eventDate: event.event_date,
+          active: !event.active,
+        });
         await loadDashboard();
         break;
       case "toggleStaff":
-        await api(action, { login: v });
-        invitation = "";
+        const user = dashboard.staff.find((s) => s.login === v);
+        await api("editUser", {
+          userId: user.userId,
+          revision: user.revision,
+          displayName: user.displayName,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          enabled: !user.enabled,
+        });
         await loadDashboard();
         break;
       case "renew":
         setInvite(
           (await api("invite", { login: v, role: dashboard.staff.find((s) => s.login === v).role })).invite,
+          v,
         );
-        paint();
+        await loadDashboard();
+        root.querySelector(".invitation").scrollIntoView({ block: "center" });
         break;
       case "open":
         openGame(v);
@@ -349,6 +533,10 @@ document.addEventListener("click", (e) => {
   });
 });
 root.addEventListener("change", (e) => {
+  if (e.target.id === "filterRole") {
+    roleFilter = e.target.value;
+    $("accountList").innerHTML = accountList();
+  }
   if (e.target.id === "eventFilter") {
     selectedEvent = e.target.value;
     paint();
