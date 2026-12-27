@@ -67,10 +67,10 @@ function header(title) {
   $("panel").hidden = true;
   root.hidden = false;
   $("portalLink").href = entryUrl();
-  $("status").innerHTML = dashboard ? button("logout", "logout", "link") : "";
+  $("status").innerHTML = dashboard ? accountMenu() : "";
   document.title = t(title) + " · 3X3";
 }
-function loginPage(activate = false) {
+function loginPage(activate = false, recover = false) {
   dialog.close();
   dialog.replaceChildren();
   teamSearch = eventSearch = selectedEvent = "";
@@ -84,11 +84,15 @@ function loginPage(activate = false) {
   activeGame = null;
   dirty = false;
   invitation = "";
-  header(activate ? "setup" : "portal");
+  header(activate ? "setup" : recover ? "resetPassword" : "portal");
+  if (recover) {
+    root.innerHTML = recoveryForm();
+    return;
+  }
   root.innerHTML = `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div><h2>${t(activate ? "setup" : "portal")}</h2>
  <form data-task="${activate ? "activate" : "login"}" class="stack">
  ${activate ? passwordFields() : `<p class="note">${t("loginHelp")}</p>${inputField("login", "identifier", "text", 'dir="ltr" autocomplete="username"')}${inputField("password", "password", "password", 'autocomplete="current-password"')}`}
- <div class="error" role="alert" id="problem"></div>${submitButton(activate ? "setup" : "portal")}</form></div>`;
+ <div class="error" role="alert" id="problem"></div>${submitButton(activate ? "setup" : "portal")}</form>${activate ? "" : button("forgot", "forgot", "link")}</div>`;
   if (!activate && state.ref) $("login").value = state.ref;
 }
 async function openPortal() {
@@ -189,6 +193,7 @@ function accountList() {
     ${s.team ? `<small>${html(teamBy(s.team).name)} · <bdi>${html(s.team)}</bdi></small>` : ""}
     <div class="account-tags"><span class="role-tag ${s.role}">${t(s.role)}</span><span class="account-status ${status}">${t(status)}</span></div></div>
     <div class="tools">${s.pending && s.enabled ? button("renew", "renew", "link", s.login) : ""}
+    ${!self && s.enabled && !s.pending ? button("issueReset", "resetCode", "link", s.userId) : ""}
     ${!self && !s.pending ? button("toggleStaff", s.enabled ? "disable" : "enable", "link", s.login) : ""}
     ${button("editUser", "edit", "outline", s.userId, `aria-label="${t("editAccount")} · ${html(s.email)}"`)}</div>
    </article>`;
@@ -351,11 +356,11 @@ root.addEventListener("submit", (e) => {
     op = f.dataset.task,
     p = Object.fromEntries(new FormData(f));
   locked(async () => {
-    if (op === "activate") {
+    if (op === "activate" || op === "recover") {
       const issue = passwordProblem(p.password, p.repeat);
       if (issue) throw Error(issue);
       delete p.repeat;
-      p.token = setupToken;
+      if (op === "activate") p.token = setupToken;
     }
     if (op === "invite" && p.role === "admin" && !confirm(t("grantAdmin", { email: p.login }))) return;
     if (op === "schedule") p.tip = new Date(p.tip).toISOString();
@@ -366,7 +371,7 @@ root.addEventListener("submit", (e) => {
       userFilter = "";
       roleFilter = "all";
     }
-    if (op === "activate" || op === "login") f.reset();
+    if (op === "activate" || op === "login" || op === "recover") f.reset();
     await loadDashboard();
     if (result.id) openGame(result.id);
   });
@@ -388,13 +393,29 @@ document.addEventListener("click", (e) => {
     const values = Array.from(root.querySelectorAll("input,select"), (el) => [el.id, el.value]);
     state.lang = state.lang === "ar" ? "en" : "ar";
     if (dashboard) paint();
-    else loginPage(!!root.querySelector('[data-task="activate"]'));
+    else
+      loginPage(
+        !!root.querySelector('[data-task="activate"]'),
+        !!root.querySelector('[data-task="recover"]'),
+      );
     for (const [id, val] of values) if (id && $(id)) $(id).value = val;
     return;
   }
   if (!action) return;
   locked(async () => {
     switch (action) {
+      case "forgot":
+        loginPage(false, true);
+        break;
+      case "loginPage":
+        loginPage();
+        break;
+      case "profile":
+        openProfile();
+        break;
+      case "issueReset":
+        openProfile(dashboard.staff.find((s) => s.userId === v));
+        break;
       case "logout":
         if (dirty && !confirm(t("discard"))) return;
         await api("logout");

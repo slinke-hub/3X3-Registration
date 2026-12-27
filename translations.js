@@ -505,3 +505,87 @@ phrase(
 );
 
 phrase("lastResult", "Latest result", "آخر نتيجة");
+
+phrase("profile", "My profile", "ملفي الشخصي");
+phrase("personal", "Personal info", "بياناتي");
+phrase("homeCity", "City", "المدينة");
+phrase("choosePhoto", "Change photo", "تغيير الصورة");
+phrase("removePhoto", "Remove", "إزالة");
+phrase(
+  "photoHint",
+  "JPG, PNG or WebP up to 12 MB. Your photo is cropped to the center.",
+  "صورة JPG أو PNG أو WebP حتى 12 ميغابايت. تُقص الصورة من المنتصف.",
+);
+phrase(
+  "photoError",
+  "Choose a readable JPG, PNG or WebP image up to 12 MB.",
+  "اختر صورة JPG أو PNG أو WebP صالحة لا تتجاوز 12 ميغابايت.",
+);
+phrase(
+  "captainProfileHint",
+  "Name and contact changes update the registered team. Keep using your team reference to sign in.",
+  "ينعكس تعديل الاسم وبيانات التواصل على الفريق المسجل. استخدم الرقم المرجعي للفريق لتسجيل الدخول.",
+);
+phrase(
+  "staffProfileHint",
+  "Changing your email changes your sign-in address and signs out your other devices.",
+  "عند تغيير البريد الإلكتروني ستستخدم العنوان الجديد للدخول، وسيتم تسجيل خروجك من الأجهزة الأخرى.",
+);
+phrase("currentPassword", "Current password", "كلمة المرور الحالية");
+phrase(
+  "wrongPassword",
+  "Check your current password and try again.",
+  "تحقق من كلمة المرور الحالية وأعد المحاولة.",
+);
+phrase("samePassword", "Choose a different password.", "اختر كلمة مرور مختلفة.");
+phrase(
+  "passwordHelp",
+  "Saving signs you out on other devices and cancels existing recovery codes.",
+  "عند الحفظ، سيتم تسجيل خروجك من الأجهزة الأخرى وإلغاء رموز الاسترداد الحالية.",
+);
+phrase("changePassword", "Change password", "تغيير كلمة المرور");
+phrase("passwordChanged", "Password changed", "تم تغيير كلمة المرور");
+phrase("resetPassword", "Reset password", "إعادة تعيين كلمة المرور");
+phrase("forgot", "Forgot password?", "نسيت كلمة المرور؟");
+phrase("backToLogin", "Back to sign in", "العودة إلى تسجيل الدخول");
+phrase("recovery", "Recovery", "الاسترداد");
+phrase(
+  "recoverHelp",
+  "Enter your saved recovery code. If you don’t have one, ask a tournament admin for a temporary code.",
+  "أدخل رمز الاسترداد المحفوظ. إذا لم يكن لديك رمز، اطلب رمزًا مؤقتًا من مسؤول البطولة.",
+);
+phrase("recoveryCode", "Recovery code", "رمز الاسترداد");
+phrase(
+  "invalidCode",
+  "Check the login and recovery code. The code may have expired or already been used.",
+  "تحقق من بيانات الدخول ورمز الاسترداد. قد يكون الرمز منتهي الصلاحية أو مستخدمًا.",
+);
+phrase(
+  "backupHelp",
+  "Generate a private code now so you can reset your password if you forget it. Enter your current password to continue.",
+  "أنشئ رمزًا خاصًا الآن لتتمكن من إعادة تعيين كلمة المرور إذا نسيتها. أدخل كلمة المرور الحالية للمتابعة.",
+);
+phrase(
+  "backupExists",
+  "You have a recovery code. Creating a new one cancels the old one.",
+  "لديك رمز استرداد. إنشاء رمز جديد يلغي الرمز السابق.",
+);
+phrase("makeBackup", "Generate code", "إنشاء رمز");
+phrase(
+  "keepCode",
+  "Save this one-time code in a safe place. It won’t be shown again. Use it with Forgot password at sign-in.",
+  "احفظ هذا الرمز للاستخدام مرة واحدة في مكان آمن. لن يظهر مجددًا. استخدمه عبر خيار نسيت كلمة المرور عند الدخول.",
+);
+phrase("resetCode", "Reset code", "رمز إعادة التعيين");
+phrase(
+  "issueHelp",
+  "Verify this user’s identity first. Enter your own admin password to generate a one-time code for them.",
+  "تحقق من هوية المستخدم أولًا. أدخل كلمة مرور حسابك كمسؤول لإنشاء رمز يُستخدم مرة واحدة لهذا المستخدم.",
+);
+phrase(
+  "giveCode",
+  "Give this code privately to the verified user. It works once for 30 minutes through Forgot password. Their password stays active until they use the code.",
+  "سلّم الرمز للمستخدم بعد التحقق من هويته. يُستخدم مرة واحدة خلال 30 دقيقة عبر نسيت كلمة المرور. تبقى كلمة المرور سارية حتى استخدام الرمز.",
+);
+phrase("copyCode", "Copy code", "نسخ الرمز");
+phrase("codeCopied", "Code copied", "تم نسخ الرمز");
