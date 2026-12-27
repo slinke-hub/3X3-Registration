@@ -844,7 +844,7 @@ body:has(.desk-head) .wrap {
 }
 #eventDirectory button span:first-child,
 .recent span,
-.roster-heading > div {
+.roster-heading > div:not(.manage-actions) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1045,7 +1045,7 @@ body:has(.desk-head) .wrap {
   margin-bottom: 12px;
   padding: 16px 20px;
 }
-.roster-heading > div {
+.roster-heading > div:not(.manage-actions) {
   flex: 1;
 }
 .roster-heading .outline {
@@ -1262,11 +1262,8 @@ dialog:has([data-task="editTeam"]) {
     flex-wrap: wrap;
     gap: 8px;
   }
-  .roster-heading > div {
+  .roster-heading > div:not(.manage-actions) {
     flex-basis: 60%;
-  }
-  .roster-heading .outline {
-    flex: 1;
   }
   .team-heading .finder {
     max-width: 100% !important;
@@ -1807,4 +1804,42 @@ body.auth-page {
   .auth-page main.wrap { padding-block: 30px 20px; gap: 12px; }
   .auth-page .court-art { width: 96px; }
   .auth-page #portalLink { margin-top: 16px; padding-top: 14px; }
+}
+
+/* Admin cleanup */
+.manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.remove-entry, .confirm-delete {
+  padding: 0 14px;
+  min-height: 46px;
+  border: 1px solid #f877774f;
+  border-radius: 10px;
+  color: #ff9999;
+  font-size: 13px;
+  font-weight: 700;
+}
+.remove-entry .icon, .confirm-delete .icon { width: 17px; }
+.remove-entry:hover { background: #f8777712; border-color: #f87777; }
+.confirm-delete { background: #b72237; color: white; }
+.confirm-delete:hover { background: #d02540; }
+.delete-summary {
+  display: grid;
+  gap: 5px;
+  border-inline-start: 3px solid #ff8585;
+  padding: 10px 14px;
+  background: #0c1321;
+  overflow-wrap: anywhere;
+}
+.delete-summary strong { color: white; font-size: 16px; }
+.delete-summary small { color: #c1cde0; }
+@media (max-width: 720px) {
+  .roster-heading { flex-wrap: wrap; }
+  .manage-actions { width: 100%; }
+  .manage-actions button { flex: 1 1 110px; }
+  #portal .manage-actions button { padding-inline: 6px; gap: 5px; }
+  #portal .tools:has(.manage-actions) > div:first-child { flex: 1 1 100%; }
 }

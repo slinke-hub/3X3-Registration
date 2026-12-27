@@ -319,7 +319,7 @@ function gamesView() {
         (
           g,
         ) => `<div class="block tools"><div><strong>${html(matchup(g))}</strong><small>${html(g.venue)} · ${tipDate(g)}</small>
- <bdi class="score-line">${g.homeScore} – ${g.awayScore}</bdi> · ${t(g.status)}</div>${button("open", "openSheet", "outline", g.id)}</div>`,
+ <bdi class="score-line">${g.homeScore} – ${g.awayScore}</bdi> · ${t(g.status)}</div><div class="manage-actions">${button("open", "openSheet", "outline", g.id)}${gameDeleteButton(g)}</div></div>`,
       )
       .join("") || empty("noGames"))
   );
@@ -475,6 +475,10 @@ document.addEventListener("click", (e) => {
         teamSearch = "";
         paint();
         $("focusEvent").scrollIntoView({ block: "nearest" });
+        break;
+      case "deleteGame":
+      case "deleteTeam":
+        confirmDeletion(action, v);
         break;
       case "editTeam":
       case "editPlayer":

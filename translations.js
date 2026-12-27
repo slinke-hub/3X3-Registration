@@ -702,3 +702,24 @@ phrase(
   "Registration complete. Keep the reference to sign in and see your statistics.",
   "اكتمل التسجيل. احتفظ بالرقم المرجعي لتسجيل الدخول وعرض إحصائياتك.",
 );
+phrase("deleteTeam", "Delete team", "حذف الفريق");
+phrase("deleteGame", "Delete game", "حذف المباراة");
+phrase("reviewGames", "View games", "عرض المباريات");
+phrase("teamDeleted", "Team deleted", "تم حذف الفريق");
+phrase("gameDeleted", "Game deleted", "تم حذف المباراة");
+phrase("teamHasGames",
+  "This team has games. Delete its scheduled or mock games first. Teams with recorded competition results must stay on the roster.",
+  "توجد مباريات مرتبطة بهذا الفريق. احذف مبارياته المجدولة أو التجريبية أولًا. لا يمكن حذف فريق له نتائج رسمية مسجّلة.");
+phrase("pauseBeforeDelete",
+  "Pause the game clock in the scoresheet before deleting this game.",
+  "أوقف ساعة المباراة مؤقتًا في ورقة المباراة قبل حذفها.");
+phrase("gameProtected", "This game has recorded scores and cannot be deleted.", "لا يمكن حذف هذه المباراة لوجود نتائج مسجّلة.");
+phrase("deleteTeamWarning",
+  "This permanently deletes the team, its player records and its captain account. The registration spot will be available again.",
+  "سيُحذف الفريق وبيانات لاعبيه وحساب قائده نهائيًا، وسيتاح مكانه مجددًا للتسجيل.");
+phrase("deleteGameWarning",
+  "This permanently removes the game from the schedule. Both teams will remain registered.",
+  "ستُحذف المباراة نهائيًا من الجدول وسيبقى الفريقان مسجّلين.");
+phrase("deletePracticeWarning",
+  "Both teams are mock teams. Deleting this test game stops its clock and permanently removes the scoresheet, including any saved player stats. Both teams will remain registered.",
+  "الفريقان تجريبيان. سيؤدي حذف المباراة إلى إيقاف الساعة وحذف ورقة المباراة وإحصائيات اللاعبين المحفوظة نهائيًا. سيبقى الفريقان مسجّلين.");

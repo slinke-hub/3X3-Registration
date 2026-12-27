@@ -12,6 +12,13 @@ Mobile-first English and Arabic registration, player cards, scoresheets and capt
 6. Reorder rows with the grip or arrow keys. The first one, three or five players are highlighted according to the tournament format. Record minutes, points, rebounds, assists, steals, blocks, turnovers and fouls. Saving recalculates totals from roster rows. Concurrent saves with stale revisions are rejected. New games use the configured game clock, which defaults to ten minutes. Existing clocks and games retain their settings.
 7. Captains can filter reports by game or see combined stats. The record counts finished games. Color PDFs omit contact details and birth dates. Choose WhatsApp in the device share menu, or attach the downloaded PDF manually.
 
+## Removing teams and games
+
+Only tournament admins can delete records. Every deletion requires confirmation. Refresh the dashboard before cleanup if another person has been scoring.
+
+1. In **Games**, select the tournament and choose **Delete game** beside the matchup. Regular games must still be scheduled with a stopped clock and no saved scoresheet. Games between two organizer-marked mock teams can also be deleted after testing, including their scores and player stats.
+2. In **Teams**, choose **Delete team** on each team you want to remove. Delete linked games first. A real game with a saved scoresheet protects both rosters. Removing a team also removes its players and captain account, revokes its sessions and recovery links, and frees its place. Previously downloaded cards and tickets remain on the devices where they were saved.
+
 ## Tournament settings
 
 - Choose **1V1** for solo entries, **3X3** for 3–4 players or **5X5** for 5–12 players. The first registration locks the format so that existing rosters and stats stay valid.
@@ -64,7 +71,7 @@ Check `heartbeat` and `remaining` in `court3.mail_sender`. Email requests pause 
 
 - Vercel serves the site root and the same-origin Node function in `api/court.js`. No build command is required. Opening `index.html` from disk provides a local preview only.
 - An isolated Supabase schema named `court3` holds tournament accounts, hashed credentials, sessions, events, teams and games. Existing basketball platform tables and Auth accounts are separate.
-- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql`, `db/006_email_reset.sql`, `db/007_sender_checkin.sql` and `db/008_staff_invitations.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
+- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql`, `db/006_email_reset.sql`, `db/007_sender_checkin.sql`, `db/008_staff_invitations.sql` and `db/009_admin_deletion.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
 - Deploy `court3-gateway` using Supabase Functions with JWT verification off. It handles registration logins and verifies app sessions via the service-only database function. Set Vercel's `COURT_GATEWAY` to the deployed function URL when using a different project. Keep service credentials in Supabase.
 - Provision the initial admin privately with an expiring setup hash. Use a random 32-byte token encoded as hexadecimal, store the SHA-256 digest of its hex text in `court3.accounts.setup_hash` and deliver the token in a private URL fragment on the portal. Never commit setup links, passwords or secret keys.
 - The server uses bcrypt password hashes and twelve-hour sessions. The browser receives a secure HttpOnly cookie. Registration drafts and the latest ticket per event stay on the device. Use a trusted device and clear local entries after printing on shared equipment. Account sign-out is separate from clearing a local ticket.

@@ -138,7 +138,7 @@ function teamList() {
         return `<article class="roster-card">
  <div class="roster-heading">${teamMark(x)}<div><h3>${html(x.name)}</h3>
  <small><bdi>${html(x.ref)}</bdi> · ${t("categories")[x.category]} · ${t(x.division)} · ${html(d.city)}</small></div>
- ${button("editTeam", "editTeam", "outline", x.ref)}</div>
+ <div class="manage-actions">${button("editTeam", "editTeam", "outline", x.ref)}${deleteButton("deleteTeam", x.ref, x.name)}</div></div>
  <div class="roster-actions"><span>${t("captain")} · <bdi>${html(d.p1name)}</bdi></span>${button("changeCaptain", "changeCaptain", "link", x.ref)}</div>
  <details><summary>${t("playerList")} (${x.roster.length}) · ${t("cards")}</summary>
  <p><bdi>${html(d.p1email)}</bdi> · <bdi>${html(d.p1phone)}</bdi></p>
@@ -178,12 +178,70 @@ function showSetupLink(ref) {
   $("dismiss").onclick = () => dialog.close();
   dialog.showModal();
 }
+function deleteButton(action, id, name) {
+  return `<button type="button" class="remove-entry" data-action="${action}" data-value="${html(id)}"
+    aria-label="${t(action)} · ${html(name)}">${icon("trash")}${t(action)}</button>`;
+}
+const practiceGame = (g) => teamBy(g.home).isMock && teamBy(g.away).isMock;
+function gameDeleteButton(g) {
+  if (dashboard.role !== "admin" || (g.status !== "scheduled" && !practiceGame(g))) return "";
+  return deleteButton("deleteGame", g.id, matchup(g));
+}
+function deletionNotice(name, reason, reviewGames = false) {
+  dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title"><bdi>${html(name)}</bdi></h2>
+    <button id="dismiss" aria-label="${t("close")}">${icon("close")}</button></div>
+    <p class="modal-body">${t(reason)}</p>
+    <div class="actions"><button class="outline" id="cancel">${t("cancel")}</button>
+    ${reviewGames ? `<button id="review-games" class="primary">${t("reviewGames")}${icon("next")}</button>` : ""}</div>`;
+  $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
+  if (reviewGames) $("review-games").onclick = () => {
+    dialog.close();
+    tab = "games";
+    paint();
+  };
+  dialog.showModal();
+}
+function confirmDeletion(op, id) {
+  if (dashboard.role !== "admin") return;
+  const event = selectedEvent;
+  let summary, warning, payload;
+  if (op === "deleteTeam") {
+    const team = teamBy(id), captain = captainFor(id);
+    if (dashboard.games.some((g) => g.home === id || g.away === id))
+      return deletionNotice(team.name, "teamHasGames", true);
+    summary = `<strong><bdi>${html(team.name)}</bdi></strong><small><bdi>${html(id)}</bdi> · ${t("playerList")} (${team.roster.length})</small>`;
+    warning = "deleteTeamWarning";
+    payload = { event, ref: id, userId: captain.userId, revision: captain.revision };
+  } else {
+    const g = dashboard.games.find((game) => game.id === id);
+    const practice = practiceGame(g);
+    if (!practice && g.clock.running) return deletionNotice(matchup(g), "pauseBeforeDelete");
+    summary = `<strong><bdi>${html(matchup(g))}</bdi></strong>
+      <small>${html(g.venue)} · ${tipDate(g)}</small><small>${t(g.status)} · <bdi>${g.homeScore} – ${g.awayScore}</bdi></small>`;
+    warning = practice ? "deletePracticeWarning" : "deleteGameWarning";
+    payload = { event, id, status: g.status, revision: g.revision, clockVersion: g.clock.version, confirmPractice: practice };
+  }
+  adminForm(t(op), `<div class="delete-summary">${summary}</div><p>${t(warning)}</p>`, op, op, () => payload, () => {
+    if (op === "deleteTeam") {
+      teamSearch = "";
+      if (state.ref === id && event === eventCode) {
+        state = initial(state.lang);
+        try {
+          if (JSON.parse(localStorage.getItem(key))?.ref === id) localStorage.removeItem(key);
+        } catch {}
+      }
+    } else {
+      try { sessionStorage.removeItem("draft-" + dashboard.login + id); } catch {}
+    }
+  });
+}
 function adminForm(title, fields, op, submitLabel, read, afterSave) {
+  const deleting = op === "deleteTeam" || op === "deleteGame";
   dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${html(title)}</h2>
   <button id="dismiss" aria-label="${t("close")}" type="button">${icon("close")}</button></div>
   <form id="admin-edit" data-task="${op}"><div class="modal-body">${fields}</div>
   <div class="error" role="alert" id="editError"></div><div class="actions">
-  <button type="button" id="cancel" class="outline">${t("cancel")}</button>${submitButton(submitLabel)}</div></form>`;
+  <button type="button" id="cancel" class="outline">${t("cancel")}</button>${deleting ? `<button class="confirm-delete" type="submit">${icon("trash")}${t(submitLabel)}</button>` : submitButton(submitLabel)}</div></form>`;
   const editor = $("admin-edit");
   $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
   editor.onsubmit = (event) => {
@@ -218,13 +276,14 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
       }
       if (result.setupEmail || result.invite) setInvite(result.invite, result.setupEmail || result.ref || payload.email);
       await loadDashboard();
-      toast(t("updated"));
+      toast(t(deleting ? (op === "deleteTeam" ? "teamDeleted" : "gameDeleted") : "updated"));
       if (result.invite && result.ref) showSetupLink(result.ref);
       else if (result.setupEmail || result.invite) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
     });
   };
   dialog.showModal();
-  editor.querySelector("input:not([type=file])").focus({ preventScroll: true });
+  const focusTarget = deleting ? $("cancel") : editor.querySelector("input:not([type=file])");
+  focusTarget.focus({ preventScroll: true });
   editor.querySelector(".modal-body").scrollTop = 0;
   return editor;
 }
