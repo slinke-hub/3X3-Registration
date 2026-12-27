@@ -363,6 +363,11 @@ phrase("duration", "Minutes", "الدقائق");
 phrase("play", "Start", "بدء");
 phrase("pause", "Pause", "إيقاف مؤقت");
 phrase("resetClock", "Reset clock", "إعادة ضبط الساعة");
+phrase("resetTarget", "Reset to", "الوقت الجديد");
+phrase("resetClockNote",
+  "The clock will stop at the new time. Scores and player stats will stay the same.",
+  "ستتوقف الساعة عند الوقت الجديد دون تغيير النتيجة أو إحصائيات اللاعبين.");
+phrase("clockMinutesInvalid", "Enter a whole number of minutes from 1 to 120.", "أدخل عددًا صحيحًا من الدقائق بين 1 و120.");
 phrase("expiredClock", "Time’s up", "انتهى الوقت");
 phrase("teamTotals", "Team totals", "إجمالي الفريق");
 phrase(

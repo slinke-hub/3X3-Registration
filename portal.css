@@ -1843,3 +1843,27 @@ body.auth-page {
   #portal .manage-actions button { padding-inline: 6px; gap: 5px; }
   #portal .tools:has(.manage-actions) > div:first-child { flex: 1 1 100%; }
 }
+
+/* Scoresheet clock confirmation */
+dialog:has(.clock-preview) { max-width: 424px; }
+.clock-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  background: #0b1220;
+  border: var(--line);
+  border-radius: 12px;
+  font-weight: 650;
+}
+.clock-preview .icon,
+.clock-preview strong { color: var(--accent-orange-hover); }
+.clock-preview strong {
+  margin-inline-start: auto;
+  font: 800 30px/1.2 Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[dir="rtl"] .clock-preview strong { margin-inline: 0 auto; }
+dialog:has(.clock-preview) .actions { display: grid; grid-template-columns: 1fr 1.4fr; }
+dialog:has(.clock-preview) .actions button { padding-inline: 8px; }

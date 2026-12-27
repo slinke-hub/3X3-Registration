@@ -564,7 +564,8 @@ document.addEventListener("click", (e) => {
         await loadDashboard();
         break;
       case "clock":
-        await adjustClock(v);
+        if (v === "reset") confirmClockReset();
+        else await adjustClock(v);
         break;
       case "save":
       case "finalize":
@@ -661,7 +662,7 @@ function sheetView() {
      ? ""
      : `<div class="tools">${button("clock", clock.running ? "pause" : "play", "primary", clock.running ? "pause" : "play", 'id="clockToggle"')}
  ${inputField("minutes", "duration", "number", `min="1" max="120" value="${clock.duration / 60000}"`)}
- ${button("clock", "resetClock", "outline", "reset")}</div>`
+ ${button("clock", "resetClock", "outline", "reset", 'aria-haspopup="dialog"')}</div>`
  }</div>
  <div class="faceoff">${teamBox(g.home)}<span class="badge">${t(g.status)}</span>${teamBox(g.away)}</div>
  ${statTable(g.home, allowed)}${statTable(g.away, allowed)}
@@ -796,11 +797,29 @@ function tickClock() {
     $("minutes").disabled = !!sec && c.running;
   }
 }
-async function adjustClock(action) {
-  if (action === "reset" && !confirm(t("resetClock") + "?")) return;
+function confirmClockReset() {
+  const field = $("minutes");
+  const minutes = field.valueAsNumber;
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) {
+    field.focus();
+    throw Error("clockMinutesInvalid");
+  }
+  // Polling may refresh the clock during confirmation. Submit only the settings
+  // the user reviewed, and let the server reject an outdated clock version.
+  const version = activeGame.clock.version;
+  const time = String(minutes).padStart(2, "0") + ":00";
+  modal(
+    "resetClock",
+    `<div class="clock-preview">${icon("stopwatch")}<span>${t("resetTarget")}</span><strong dir="ltr">${time}</strong></div>
+     <p>${t("resetClockNote")}</p>`,
+    () => locked(() => adjustClock("reset", String(minutes), version)),
+  );
+  $("cancel").focus({ preventScroll: true });
+}
+async function adjustClock(action, minutes = $("minutes").value, version = activeGame.clock.version) {
   const g = activeGame;
   try {
-    g.clock = await api("clock", { id: g.id, version: g.clock.version, action, minutes: $("minutes").value });
+    g.clock = await api("clock", { id: g.id, version, action, minutes });
     clockStamp = performance.now();
     tickClock();
   } catch (e) {
