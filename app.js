@@ -87,6 +87,8 @@ function t(name, data = {}) {
   const value = translations[state.lang][name];
   return typeof value === "string" ? value.replace(/{(\w+)}/g, (_, k) => data[k]) : value;
 }
+const divisions = ["rec", "pro"];
+const enabledDivisions = (e) => e?.enabled_divisions ?? divisions;
 const enabledCategories = (e) => e?.enabled_categories ?? categories.map((_, i) => String(i));
 const category = () => categories[state.category];
 const tier = () => Number(state.division === "pro");
@@ -215,7 +217,7 @@ const radio = (id, i, body, cls) => `<label class="${cls}" for="${id}-${i}">
 const tick = `<span class="tick">${icon("check")}</span>`;
 function categoryStep() {
   return `<fieldset class="tiers"><legend class="sr">${t("division")}</legend>
-    ${["rec", "pro"].map((id, i) => radio("division", id, icon(i ? "trophy" : "ball") + t(id), "tier")).join("")}</fieldset>
+    ${enabledDivisions(eventData).map((id) => radio("division", id, icon(id === "pro" ? "trophy" : "ball") + t(id), "tier")).join("")}</fieldset>
     <fieldset class="categories">${categoryCards()}</fieldset>${errorBox("category")}`;
 }
 function categoryCards() {
@@ -418,7 +420,8 @@ function validate(step) {
     if (phone && !/^\+?\d{7,15}$/.test(phone.replace(/[\s().-]/g, "")))
       errors[prefix + "phone"] = t("badPhone");
   }
-  if (step === 1 && (!category() || !enabledCategories(eventData).includes(state.category)))
+  if (step === 1 && (!category() || !enabledCategories(eventData).includes(state.category) ||
+      !enabledDivisions(eventData).includes(state.division)))
     errors.category = t("selectCategory");
   if (step === 2) {
     ["team", "tag", "city"].forEach(requireValue);
@@ -688,7 +691,7 @@ function reset() {
     localStorage.removeItem(key);
   } catch {}
   state = initial(state.lang);
-  selectAvailableCategory();
+  selectAvailableOptions();
   go(1);
   toast("");
   window.scrollTo({ top: 0, behavior: motion() });
@@ -830,12 +833,14 @@ function updateRegistrationSettings(data) {
       state.reserves = 0;
     }
   }
-  selectAvailableCategory();
+  selectAvailableOptions();
 }
-function selectAvailableCategory() {
-  const options = enabledCategories(eventData);
-  if (options.includes(state.category)) return;
-  state.category = options[0];
+function selectAvailableOptions() {
+  const allowedCategories = enabledCategories(eventData);
+  const allowedDivisions = enabledDivisions(eventData);
+  if (allowedCategories.includes(state.category) && allowedDivisions.includes(state.division)) return;
+  if (!allowedCategories.includes(state.category)) state.category = allowedCategories[0];
+  if (!allowedDivisions.includes(state.division)) state.division = allowedDivisions[0];
   state.step = 1;
   invalidateConsent();
 }

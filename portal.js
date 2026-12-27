@@ -518,9 +518,13 @@ document.addEventListener("click", (e) => {
       case "refresh":
         await loadDashboard();
         break;
+      case "editDivisions":
       case "editCategories":
       case "editEvent":
-        tournamentEditor(dashboard.events.find((e) => e.code === v), action === "editCategories");
+        tournamentEditor(
+          dashboard.events.find((e) => e.code === v),
+          { editDivisions: "divisionSettings", editCategories: "categorySettings" }[action],
+        );
         break;
       case "editUser":
         editDialog(

@@ -81,6 +81,7 @@ function eventView() {
  <button type="button" class="outline event-switch" role="switch" aria-checked="${e.active}" aria-label="${t("switchTournament")} · ${html(e.title)}" data-action="toggleEvent" data-value="${html(e.code)}">
  <span class="switch-track" aria-hidden="true"></span>${t("switchTournament")} · ${t(e.active ? "onLabel" : "offLabel")}</button>
  ${button("editEvent", "editTournament", "primary", e.code)}
+ <button type="button" class="outline" data-action="editDivisions" data-value="${html(e.code)}">${t("manageDivisions")} <bdi>${enabledDivisions(e).length}/${divisions.length}</bdi></button>
  <button type="button" class="outline" data-action="editCategories" data-value="${html(e.code)}">${t("manageCategories")} <bdi>${enabledCategories(e).length}/${categories.length}</bdi></button>
  </div>
  </div>
@@ -292,7 +293,11 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
   editor.querySelector(".modal-body").scrollTop = 0;
   return editor;
 }
-function tournamentEditor(e = null, focusCategories = false) {
+function registrationSwitch(value, label, checked, hint = "") {
+  return `<label><input type="checkbox" role="switch" value="${value}" ${checked ? "checked" : ""}>
+    <span>${label}${hint ? `<small>${hint}</small>` : ""}</span><span class="switch-track" aria-hidden="true"></span></label>`;
+}
+function tournamentEditor(e = null, focusSection = "") {
   const isEdit = !!e,
     lockedFormat = isEdit && dashboard.teams.some((x) => x.event === e.code),
     v = e || {};
@@ -326,11 +331,16 @@ function tournamentEditor(e = null, focusCategories = false) {
    v.active === false ? "no" : "yes",
  )}
  </section>
+ <section class="tournament-group" id="divisionSettings" aria-labelledby="divisionsTitle">
+ <h3 id="divisionsTitle">${icon("trophy")}${t("manageDivisions")}</h3>
+ <div class="registration-switches">${divisions.map((id) =>
+   registrationSwitch(id, t(id), enabledDivisions(v).includes(id))
+ ).join("")}</div>
+ <small>${t("divisionHelp")}</small></section>
  <section class="tournament-group" id="categorySettings" aria-labelledby="categoriesTitle">
  <h3 id="categoriesTitle">${icon("ball")}${t("manageCategories")}</h3>
- <div class="category-switches">${t("categories").map((label, i) =>
-   `<label><input type="checkbox" role="switch" value="${i}" ${enabledCategories(v).includes(String(i)) ? "checked" : ""}>
-     <span>${label}<small>${ageHint(categories[i])}</small></span><span class="switch-track" aria-hidden="true"></span></label>`
+ <div class="registration-switches category-switches">${t("categories").map((label, i) =>
+   registrationSwitch(i, label, enabledCategories(v).includes(String(i)), ageHint(categories[i]))
  ).join("")}</div>
  <small>${t("categoryHelp")}</small></section>
  <div class="field"><label for="description">${t("eventDescription")}</label>
@@ -358,15 +368,16 @@ function tournamentEditor(e = null, focusCategories = false) {
         format: d.format || v.format,
         logo,
         active: d.active === "yes",
+        enabledDivisions: Array.from(form.querySelectorAll("#divisionSettings input:checked"), (input) => input.value),
         enabledCategories: Array.from(form.querySelectorAll("#categorySettings input:checked"), (input) => input.value),
         revision: v.revision,
         event: v.code,
       };
     },
   );
-  if (focusCategories) {
-    $("categorySettings").scrollIntoView({ block: "start" });
-    $("categorySettings").querySelector("input").focus({ preventScroll: true });
+  if (focusSection) {
+    $(focusSection).scrollIntoView({ block: "start" });
+    $(focusSection).querySelector("input").focus({ preventScroll: true });
   }
   function showLogo() {
     $("logoPreview").innerHTML = logo ? eventLogo({ logo }) : icon("plus");

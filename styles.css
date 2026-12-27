@@ -458,6 +458,9 @@ li.complete button {
   border-radius: var(--radius-sm);
   text-align: center;
 }
+.tier:only-of-type {
+  grid-column: 1 / -1;
+}
 .tier .icon {
   width: 17px;
 }

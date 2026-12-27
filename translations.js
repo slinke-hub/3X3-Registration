@@ -308,11 +308,16 @@ phrase("onLabel", "On", "مفعّلة");
 phrase("offLabel", "Off", "متوقفة");
 phrase("eventFull", "Full", "مكتملة");
 phrase("opensLater", "Opens later", "قريبًا");
+phrase("divisionsOff", "Both divisions off", "كلا المستويين متوقفان");
+phrase("manageDivisions", "Divisions", "المستويات");
+phrase("divisionHelp",
+  "New teams can choose only enabled divisions. Turning both off closes registration for this tournament.",
+  "يمكن للفرق الجديدة اختيار المستويات المفعّلة فقط. إيقاف المستويين يغلق التسجيل في هذه البطولة.");
 phrase("categoriesOff", "All categories off", "جميع الفئات متوقفة");
 phrase("manageCategories", "Categories", "الفئات");
 phrase("categoryHelp",
-  "Only enabled categories appear for new teams in both divisions. Turn all off to hide this tournament.",
-  "تظهر الفئات المفعّلة فقط للفرق الجديدة في كلا المستويين. أوقف جميع الفئات لإخفاء البطولة.");
+  "Only enabled categories appear for new teams in each available division. Turn all off to hide this tournament.",
+  "تظهر الفئات المفعّلة فقط للفرق الجديدة في كل مستوى متاح. أوقف جميع الفئات لإخفاء البطولة.");
 phrase("registrationUpdated", "Registration options changed. Please review your selection.", "تغيّرت خيارات التسجيل. يرجى مراجعة اختيارك.");
 phrase("events", "Tournaments", "البطولات");
 phrase("teams", "Teams", "الفرق");
