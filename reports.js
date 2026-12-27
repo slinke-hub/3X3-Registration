@@ -123,12 +123,21 @@ function reportCanvas() {
   );
   return canvas;
 }
-async function shareReport(action) {
+async function reportFile() {
   await Promise.all([vendor("jspdf"), document.fonts.ready]);
   const canvas = reportCanvas();
   const pdf = new window.jspdf.jsPDF({ unit: "pt", format: [canvas.width / 2, canvas.height / 2] });
   pdf.addImage(canvas.toDataURL("image/jpeg", 0.96), "JPEG", 0, 0, canvas.width / 2, canvas.height / 2);
-  const file = new File([pdf.output("blob")], dashboard.team + "-stats.pdf", { type: "application/pdf" });
+  return new File([pdf.output("blob")], dashboard.team + "-stats.pdf", { type: "application/pdf" });
+}
+async function shareReport(action) {
+  let file;
+  try {
+    file = await reportFile();
+  } catch {
+    await modal("pdfError", preview("file", t("report"), t("pdfRetry")));
+    return;
+  }
   if (action === "share" && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: t("teamStats") });

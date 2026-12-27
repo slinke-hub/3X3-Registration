@@ -233,7 +233,7 @@ function openProfile(target = null) {
         await navigator.clipboard.writeText(grouped);
         $("copiedCode").textContent = t("codeCopied");
       } catch {
-        prompt(t("copyCode"), grouped);
+        await copyModal("copyCode", grouped);
       }
     };
   }

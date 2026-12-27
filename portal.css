@@ -1844,9 +1844,9 @@ body.auth-page {
   #portal .tools:has(.manage-actions) > div:first-child { flex: 1 1 100%; }
 }
 
-/* Scoresheet clock confirmation */
-dialog:has(.clock-preview) { max-width: 424px; }
-.clock-preview {
+/* Shared in-app prompts, including confirmations above an open editor. */
+#prompt-dialog:has(.modal-preview) { max-width: 424px; }
+.modal-preview {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1857,7 +1857,23 @@ dialog:has(.clock-preview) { max-width: 424px; }
   border-radius: 12px;
   font-weight: 650;
 }
-.clock-preview .icon,
+.modal-preview bdi,
+#manual-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+}
+#manual-copy {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  resize: none;
+}
+.modal-preview .icon,
 .clock-preview strong { color: var(--accent-orange-hover); }
 .clock-preview strong {
   margin-inline-start: auto;
@@ -1865,5 +1881,5 @@ dialog:has(.clock-preview) { max-width: 424px; }
   font-variant-numeric: tabular-nums;
 }
 [dir="rtl"] .clock-preview strong { margin-inline: 0 auto; }
-dialog:has(.clock-preview) .actions { display: grid; grid-template-columns: 1fr 1.4fr; }
-dialog:has(.clock-preview) .actions button { padding-inline: 8px; }
+#prompt-dialog:has(.primary) .actions { display: grid; grid-template-columns: 1fr 1.4fr; }
+#prompt-dialog:has(.primary) .actions button { padding-inline: 8px; }

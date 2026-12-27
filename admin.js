@@ -246,9 +246,9 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
   $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
   editor.onsubmit = (event) => {
     event.preventDefault();
-    const payload = read(Object.fromEntries(new FormData(editor)));
-    if (!payload) return;
     locked(async () => {
+      const payload = await read(Object.fromEntries(new FormData(editor)));
+      if (!payload) return;
       editor.inert = true;
       $("dismiss").disabled = true;
       $("editError").textContent = "";
@@ -435,11 +435,11 @@ function editTeamDialog(x, focus) {
     fields,
     "editTeam",
     "saveChanges",
-    (data) => {
+    async (data) => {
       const { captainSelect, resetAccess, ...details } = data;
       if (
         (captainSelect !== "1" || resetAccess) &&
-        !confirm(t("confirmCaptain", { name: data["p" + captainSelect + "name"] }))
+        !(await ask("resetAccess", "person", data["p" + captainSelect + "name"], t("confirmCaptain"), "captainAccess"))
       )
         return;
       details.tag = details.tag.trim().toUpperCase();
@@ -535,8 +535,8 @@ function editTeamDialog(x, focus) {
   captain.onchange = switchContact;
   reset.onchange = updateNote;
   if ($("substitute")) {
-    const remove = () => {
-      if (confirm(t("removeText"))) setSize(size - 1);
+    const remove = async () => {
+      if (await confirmRemoval($("p" + size + "name").value, size)) setSize(size - 1);
     };
     $("removeBench").onclick = remove;
     $("substitute").onclick = () => {

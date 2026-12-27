@@ -73,6 +73,7 @@ function header(title) {
   document.title = t(title) + " · KD Court";
 }
 function loginPage(activate = false, recover = false) {
+  promptDialog.close();
   dialog.close();
   dialog.replaceChildren();
   teamSearch = eventSearch = selectedEvent = "";
@@ -118,7 +119,14 @@ function loginPage(activate = false, recover = false) {
 // Reload to initialize the new token and language, honoring unsaved-game prompts.
 window.addEventListener("hashchange", () => {
   const link = new URLSearchParams(location.hash.slice(1));
-  if (portalMode && (link.get("setup") || link.get("reset"))) location.reload();
+  if (!portalMode || !(link.get("setup") || link.get("reset"))) return;
+  if (!dirty) return location.reload();
+  locked(async () => {
+    if (await confirmDiscard()) {
+      discardSheet();
+      location.reload();
+    } else history.replaceState(null, "", location.pathname + location.search);
+  });
 });
 async function openPortal() {
   if (resetToken) {
@@ -241,6 +249,9 @@ function editInput(id, key, val, type = "text", max = 80, optional = false) {
   return `<div class="field"><label for="${id}">${t(key)}${optional ? " · " + t("optional") : ""}</label>
  <input id="${id}" name="${id}" type="${type}" value="${html(val)}" maxlength="${max}" ${optional ? "" : "required"} ${["email", "tel"].includes(type) ? 'dir="ltr"' : ""}></div>`;
 }
+function confirmAdmin(email) {
+  return ask("grantAccess", "lock", email.trim(), t("grantAdmin"), "admin");
+}
 function editDialog(op, record) {
   const self = record.login === dashboard.login;
   const roleLocked = record.team || self;
@@ -267,7 +278,7 @@ function editDialog(op, record) {
     fields + `<small>${t(text)}</small>`,
     op,
     "saveChanges",
-    (data) => {
+    async (data) => {
       const payload = {
         userId: record.userId,
         displayName: data.displayName.trim(),
@@ -276,12 +287,7 @@ function editDialog(op, record) {
         role: roleLocked ? record.role : data.roleEdit,
         enabled: self || data.enabled === "yes",
       };
-      if (
-        payload.role === "admin" &&
-        record.role !== "admin" &&
-        !confirm(t("grantAdmin", { email: payload.email }))
-      )
-        return;
+      if (payload.role === "admin" && record.role !== "admin" && !(await confirmAdmin(payload.email))) return;
       return { ...payload, revision: record.revision };
     },
     (_, result) => {
@@ -363,7 +369,7 @@ root.addEventListener("submit", (e) => {
       if (op === "activate") p.token = setupToken;
       if (op === "resetByEmail") p.token = resetToken;
     }
-    if (op === "invite" && p.role === "admin" && !confirm(t("grantAdmin", { email: p.login }))) return;
+    if (op === "invite" && p.role === "admin" && !(await confirmAdmin(p.login))) return;
     if (op === "schedule") p.tip = new Date(p.tip).toISOString();
     const result = await api(op, p);
     if (op === "requestReset") {
@@ -449,7 +455,7 @@ document.addEventListener("click", (e) => {
         openProfile(dashboard.staff.find((s) => s.userId === v));
         break;
       case "logout":
-        if (dirty && !confirm(t("discard"))) return;
+        if (dirty && !(await confirmDiscard())) return;
         await api("logout");
         discardSheet();
         loginPage();
@@ -460,7 +466,7 @@ document.addEventListener("click", (e) => {
           if (dialog.open && $("copyState")) $("copyState").textContent = t("linkCopied");
           else toast(t("linkCopied"));
         } catch {
-          prompt(t("link"), v);
+          await copyModal("link", v);
         }
         break;
       case "qr":
@@ -558,13 +564,13 @@ document.addEventListener("click", (e) => {
         openGame(v);
         break;
       case "back":
-        if (dirty && !confirm(t("discard"))) return;
+        if (dirty && !(await confirmDiscard())) return;
         discardSheet();
         activeGame = null;
         await loadDashboard();
         break;
       case "clock":
-        if (v === "reset") confirmClockReset();
+        if (v === "reset") await confirmClockReset();
         else await adjustClock(v);
         break;
       case "save":
@@ -763,14 +769,30 @@ root.addEventListener("keydown", (e) => {
     (e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling)?.dataset.row,
   );
 });
-window.addEventListener("beforeunload", (e) => {
-  if (dirty) {
-    e.preventDefault();
-    e.returnValue = "";
-  }
+function confirmScore(action, message, title) {
+  const side = (ref) => {
+    const points = totalStats(rows.filter((row) => row.team === ref)).pts;
+    return `${teamBy(ref).tag}  ${points}`;
+  };
+  const score = [activeGame.home, activeGame.away].map(side).join("   ·   ");
+  return ask(action, "ball", score, t(message), title);
+}
+function confirmDiscard() {
+  return confirmScore("discardAction", "discard", "dirty");
+}
+// Browser exits cannot show app UI. markDirty stores a per-tab draft for reloads.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("#portalLink");
+  if (!link || !dirty || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  locked(async () => {
+    if (!(await confirmDiscard())) return;
+    discardSheet();
+    location.assign(link.href);
+  });
 });
 async function saveSheet(action) {
-  if (action === "finalize" && !confirm(t("finalQuestion"))) return;
+  if (action === "finalize" && !(await confirmScore("finalize", "finalQuestion"))) return;
   const { id, revision } = activeGame;
   $("match").inert = true;
   try {
@@ -797,7 +819,7 @@ function tickClock() {
     $("minutes").disabled = !!sec && c.running;
   }
 }
-function confirmClockReset() {
+async function confirmClockReset() {
   const field = $("minutes");
   const minutes = field.valueAsNumber;
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) {
@@ -808,13 +830,13 @@ function confirmClockReset() {
   // the user reviewed, and let the server reject an outdated clock version.
   const version = activeGame.clock.version;
   const time = String(minutes).padStart(2, "0") + ":00";
-  modal(
+  const accepted = await modal(
     "resetClock",
-    `<div class="clock-preview">${icon("stopwatch")}<span>${t("resetTarget")}</span><strong dir="ltr">${time}</strong></div>
+    `<div class="modal-preview clock-preview">${icon("stopwatch")}<span>${t("resetTarget")}</span><strong dir="ltr">${time}</strong></div>
      <p>${t("resetClockNote")}</p>`,
-    () => locked(() => adjustClock("reset", String(minutes), version)),
+    "resetClock",
   );
-  $("cancel").focus({ preventScroll: true });
+  if (accepted) await adjustClock("reset", String(minutes), version);
 }
 async function adjustClock(action, minutes = $("minutes").value, version = activeGame.clock.version) {
   const g = activeGame;

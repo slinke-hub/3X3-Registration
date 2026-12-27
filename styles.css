@@ -1215,7 +1215,8 @@ dialog p + h3 {
   margin-block: 12px 20px;
   color: #CBD6E7;
 }
-#dismiss {
+#dismiss,
+#prompt-dismiss {
   flex: none;
   width: 44px;
   border-radius: 50%;

@@ -605,21 +605,68 @@ form.addEventListener("focusout", (event) => {
     showErrors();
   }
 });
-function modal(title, body, confirmAction) {
-  dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${t(title)}</h2>
-    <button type="button" id="dismiss" aria-label="${t("close")}">${icon("close")}</button></div>
-    <div class="modal-body">${body}</div>
-    <div class="actions"><button type="button" class="outline" id="cancel">${t(confirmAction ? "cancel" : "close")}</button>
-    ${confirmAction ? `<button type="button" class="primary" id="confirm">${t(title)}</button>` : ""}</div>`;
-  $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
-  if (confirmAction)
-    $("confirm").onclick = () => {
-      dialog.close();
-      confirmAction();
+// Keep confirmations separate so a cancelled action leaves its editor and focus intact.
+const promptDialog = $("prompt-dialog");
+function modal(title, body, action = null) {
+  if (promptDialog.onclose) return Promise.resolve(false);
+  promptDialog.innerHTML = `<div class="section-head"><h2 id="prompt-title">${html(t(title))}</h2>
+    <button type="button" id="prompt-dismiss" aria-label="${t("close")}">${icon("close")}</button></div>
+    <div class="modal-body" id="prompt-body">${body}</div>
+    <div class="actions"><button type="button" class="outline" id="prompt-cancel" autofocus>${t(action ? "cancel" : "close")}</button>
+    ${action ? `<button type="button" class="primary" id="prompt-confirm">${html(t(action))}</button>` : ""}</div>`;
+  return new Promise((resolve) => {
+    promptDialog.returnValue = "";
+    $("prompt-dismiss").onclick = $("prompt-cancel").onclick = () => promptDialog.close();
+    if (action) $("prompt-confirm").onclick = () => promptDialog.close("yes");
+    promptDialog.onclose = () => {
+      promptDialog.onclose = null;
+      promptDialog.replaceChildren();
+      resolve(promptDialog.returnValue === "yes");
     };
-  dialog.showModal();
-  dialog.querySelector(".modal-body").scrollTop = 0;
+    promptDialog.showModal();
+  });
 }
+function preview(symbol, subject, message) {
+  return `<div class="modal-preview">${icon(symbol)}<bdi>${html(subject)}</bdi></div><p>${html(message)}</p>`;
+}
+function ask(action, symbol, subject, message, title = action) {
+  return modal(title, preview(symbol, subject, message), action);
+}
+function confirmRemoval(name, n) {
+  return ask("remove", "person", name?.trim() || t("player", { n }), t("removeText"));
+}
+function copyModal(title, value) {
+  const closed = modal(
+    title,
+    `<div class="modal-preview">${icon("copy")}<textarea id="manual-copy" readonly dir="ltr" spellcheck="false"
+      aria-labelledby="prompt-title" rows="${value.length > 42 ? 4 : 1}">${html(value)}</textarea></div>
+      <p>${t("manualCopy")}</p>`,
+  );
+  const field = $("manual-copy");
+  if (field) {
+    field.focus();
+    field.select();
+  }
+  return closed;
+}
+// Present only the first invalid control, including forms inside the admin dialog.
+document.addEventListener("invalid", (event) => {
+  event.preventDefault();
+  if (promptDialog.open) return;
+  const field = event.target;
+  const label = field.labels?.[0]?.textContent.trim() || field.getAttribute("aria-label") || t("checkField");
+  const issue = field.validity;
+  let message = t("invalid");
+  if (issue.valueMissing && !issue.badInput) message = t(field.type === "checkbox" ? "confirm" : "required");
+  else if (issue.typeMismatch && field.type === "email") message = t("badEmail");
+  else if (issue.tooShort && field.type === "password") message = t("passwordRule");
+  else if (issue.patternMismatch && field.id === "tag") message = t("badTag");
+  else if (issue.patternMismatch && field.id.endsWith("height")) message = t("badHeight");
+  else if (issue.patternMismatch && field.id.endsWith("number")) message = t("badNumber");
+  else if (issue.rangeUnderflow || issue.rangeOverflow) message = t("fieldRange", field);
+  else if (issue.stepMismatch) message = t("fieldStep", field);
+  modal("checkField", preview("edit", label, message)).then(() => field.focus());
+}, true);
 function reset() {
   try {
     localStorage.removeItem(key);
@@ -646,16 +693,10 @@ async function copyReference() {
     await navigator.clipboard.writeText(state.ref);
     toast(t("copied"));
   } catch {
-    const range = document.createRange();
-    range.selectNodeContents(form.querySelector(".ticket-top bdi"));
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    if (document.execCommand("copy")) toast(t("copied"));
-    else window.prompt(t("copy"), state.ref);
+    await copyModal("copy", state.ref);
   }
 }
-document.addEventListener("click", (event) => {
+document.addEventListener("click", async (event) => {
   const btn = event.target.closest("button");
   if (!btn || btn.disabled || portalMode) return;
   if (btn.dataset.step && +btn.dataset.step < state.step) return go(+btn.dataset.step);
@@ -680,9 +721,9 @@ document.addEventListener("click", (event) => {
     }
     case "sub":
     case "dropSub":
-      if (btn.id === "dropSub" || count() === maxRoster(formatOf()))
-        modal("remove", t("removeText"), () => toggleSub(true));
-      else toggleSub();
+      if (btn.id === "dropSub" || count() === maxRoster(formatOf())) {
+        if (await confirmRemoval(state["p" + count() + "name"], count())) toggleSub(true);
+      } else toggleSub();
       break;
     case "terms":
       modal(
@@ -693,10 +734,10 @@ document.addEventListener("click", (event) => {
       );
       break;
     case "another":
-      modal("another", t("resetText"), reset);
+      if (await ask("another", "card", state.ref, t("resetText"))) reset();
       break;
     case "clear":
-      modal("clear", t("clearText"), reset);
+      if (await ask("clear", "trash", state.team || t("register"), t("clearText"))) reset();
       break;
     case "print":
       window.print();

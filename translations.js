@@ -218,6 +218,10 @@ phrase("copy", "Copy reference ID", "نسخ الرقم المرجعي");
 phrase("copied", "Reference copied", "نُسخ الرقم المرجعي");
 phrase("another", "Register another team", "تسجيل فريق آخر");
 phrase("checkIn", "Check-in", "الحضور");
+phrase("manualCopy", "Copy the selected text, then close this window.", "انسخ النص المحدد ثم أغلق هذه النافذة.");
+phrase("checkField", "Check this field", "تحقق من هذا الحقل");
+phrase("fieldRange", "Enter a value between {min} and {max}.", "أدخل قيمة بين {min} و{max}.");
+phrase("fieldStep", "Use increments of {step}.", "أدخل قيمة بزيادات قدرها {step}.");
 phrase("required", "This field is required.", "هذا الحقل مطلوب.");
 phrase("confirm", "Please check this box to continue.", "يرجى تحديد هذا الخيار للمتابعة.");
 phrase("badEmail", "Enter a valid email address.", "أدخل بريداً إلكترونياً صحيحاً.");
@@ -393,6 +397,8 @@ phrase("playerList", "Players", "اللاعبون");
 phrase("allGames", "All games", "كل المباريات");
 phrase("refresh", "Refresh", "تحديث");
 phrase("share", "Share PDF via WhatsApp", "مشاركة PDF عبر واتساب");
+phrase("pdfError", "Couldn’t create PDF", "تعذّر إنشاء ملف PDF");
+phrase("pdfRetry", "Try exporting the report again. If the problem continues, reload the page.", "حاول تصدير التقرير مرة أخرى. إذا استمرت المشكلة، أعد تحميل الصفحة.");
 phrase("download", "Download PDF", "تنزيل PDF");
 phrase(
   "shareHelp",
@@ -415,6 +421,7 @@ phrase(
   ["دقائق اللعب", "النقاط", "المتابعات", "التمريرات الحاسمة", "السرقات", "الصد", "فقدان الكرة", "الأخطاء"],
 );
 phrase("dirty", "Unsaved changes", "تعديلات غير محفوظة");
+phrase("discardAction", "Discard changes", "تجاهل التعديلات");
 phrase("discard", "Discard unsaved changes?", "تجاهل التعديلات غير المحفوظة؟");
 phrase("record", "Wins · losses · games", "فوز · خسارة · مباريات");
 phrase("details", "Registration details", "بيانات التسجيل");
@@ -469,10 +476,11 @@ phrase(
   "Changing the sign-in email or role ends current sessions. The existing password stays the same.",
   "تغيير بريد الدخول أو الدور ينهي الجلسات الحالية. تبقى كلمة المرور دون تغيير.",
 );
+phrase("grantAccess", "Grant access", "منح الصلاحية");
 phrase(
   "grantAdmin",
-  "Give {email} full access to all tournaments, registrations and user roles?",
-  "هل تريد منح {email} صلاحية إدارة جميع البطولات والتسجيلات وأدوار المستخدمين؟",
+  "Grant this account full access to all tournaments, registrations and user roles?",
+  "هل تريد منح هذا الحساب صلاحية إدارة جميع البطولات والتسجيلات وأدوار المستخدمين؟",
 );
 phrase("inviteFor", "Setup link for {email}", "رابط تفعيل {email}");
 phrase("signInEmail", "Sign-in email", "بريد تسجيل الدخول");
@@ -515,10 +523,11 @@ phrase(
   "This team account is disabled. After a transfer, enable it in Users to issue a setup link.",
   "حساب الفريق معطّل. بعد نقل القيادة، فعّل الحساب من صفحة المستخدمين لإصدار رابط التفعيل.",
 );
+phrase("resetAccess", "Reset access", "إعادة تعيين الدخول");
 phrase(
   "confirmCaptain",
-  "Reset team access for {name}? This invalidates the current password, sessions and setup links.",
-  "هل تريد إعادة تعيين دخول الفريق للاعب {name}؟ ستُلغى كلمة المرور والجلسات وروابط التفعيل الحالية.",
+  "Reset team access for this captain? This invalidates the current password, sessions and setup links.",
+  "هل تريد إعادة تعيين دخول الفريق لهذا القائد؟ ستُلغى كلمة المرور والجلسات وروابط التفعيل الحالية.",
 );
 phrase(
   "sizeLocked",
