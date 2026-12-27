@@ -304,6 +304,17 @@ phrase(
   "Send this private, one-time setup link to the invited staff member. It expires in 48 hours.",
   "أرسل هذا الرابط الخاص للشخص المدعو. يُستخدم مرة واحدة خلال 48 ساعة.",
 );
+phrase("inviteAndSend", "Create & email setup link", "إنشاء الحساب وإرسال رابط التفعيل");
+phrase("manualPendingNote", "Changing the email or role replaces the pending link. Share the new link privately.", "تغيير البريد أو الدور يستبدل رابط التفعيل المعلّق. شارك الرابط الجديد بشكل خاص.");
+phrase("resendSetup", "Resend setup email", "إعادة إرسال رسالة التفعيل");
+phrase("setupQueued", "Setup email queued", "رسالة التفعيل في قائمة الإرسال");
+phrase("setupSent", "Setup email sent", "تم إرسال رسالة التفعيل");
+phrase("setupFailed", "Email failed", "تعذّر إرسال الرسالة");
+phrase("setupExpired", "Setup link expired", "انتهت صلاحية رابط التفعيل");
+phrase("setupDelayed", "Email delayed", "تأخر إرسال الرسالة");
+phrase("setupHelp", "The link works once and expires in 48 hours. Refresh to check the email status.", "يُستخدم الرابط مرة واحدة خلال 48 ساعة. حدّث الصفحة للتحقق من حالة الإرسال.");
+phrase("setupWait", "The sender will retry automatically when available. Refresh to check the status.", "ستُرسل الرسالة تلقائيًا عند عودة الخدمة. حدّث الصفحة للتحقق من الحالة.");
+phrase("setupRetry", "Check the address and resend the setup email.", "تحقق من البريد الإلكتروني وأعد إرسال رسالة التفعيل.");
 phrase("renew", "Replace setup link", "تجديد رابط التفعيل");
 phrase("alreadyExists", "That account already exists.", "الحساب موجود بالفعل.");
 phrase("schedule", "Schedule game", "جدولة مباراة");
@@ -439,8 +450,8 @@ phrase(
 );
 phrase(
   "pendingNote",
-  "Changing the email or role replaces the pending setup link. Share the new link privately.",
-  "تغيير البريد أو الدور يستبدل رابط التفعيل المعلّق. شارك الرابط الجديد بشكل خاص.",
+  "Changing the email or role cancels the old link and emails a new one automatically.",
+  "تغيير البريد أو الدور يلغي رابط التفعيل السابق ويرسل رابطًا جديدًا تلقائيًا.",
 );
 phrase(
   "editNote",

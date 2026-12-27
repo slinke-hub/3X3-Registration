@@ -31,14 +31,19 @@ function deliver() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
-    const batch = deliveryCall({quota: MailApp.getRemainingDailyQuota()});
+    const batch = deliveryCall({setup: true, quota: MailApp.getRemainingDailyQuota()});
     for (const job of batch.jobs) {
       if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z0-9-]+$/.test(job.address) || !/^[0-9a-f]{64}$/.test(job.token)) continue;
       const ar = job.lang === "ar";
-      const url = "https://3x3-registration-xi.vercel.app/?portal=1&lang=" + (ar ? "ar" : "en") + "#reset=" + job.token;
+      const setup = job.setup === true;
+      const url = "https://3x3-registration-xi.vercel.app/?portal=1&lang=" + (ar ? "ar" : "en") + (setup ? "#setup=" : "#reset=") + job.token;
       const team = /^(3X3|5X5|1V1)-[0-9]{4}-[A-Z0-9]{4}$/.test(job.team) ? " · " + job.team : "";
-      const title = ar ? "إعادة تعيين كلمة المرور" : "Reset your tournament password";
-      const note = ar ? "ينتهي الرابط بعد 30 دقيقة من الطلب. إذا لم تطلبه فتجاهل الرسالة." : "This private link works once and expires 30 minutes after your request. If you didn’t request it, ignore this email.";
+      const title = setup ? (ar ? "تعيين كلمة مرور حساب البطولة" : "Set up your tournament password") : ar ? "إعادة تعيين كلمة المرور" : "Reset your tournament password";
+      const deadline = setup ? Utilities.formatDate(new Date(job.expires), "Asia/Riyadh", "yyyy-MM-dd HH:mm") : "";
+      const note = setup ? (ar
+        ? "أنشأ المسؤول حسابًا لك ضمن طاقم البطولة. استخدم هذا الرابط مرة واحدة لتعيين كلمة المرور قبل " + deadline + " بتوقيت الرياض. إذا لم تتوقع هذه الدعوة فتجاهل الرسالة."
+        : "An admin created a tournament staff account for you. Use this link once to choose a password before " + deadline + " Riyadh time. If you didn't expect this invitation, ignore this email.")
+        : ar ? "ينتهي الرابط بعد 30 دقيقة من الطلب. إذا لم تطلبه فتجاهل الرسالة." : "This private link works once and expires 30 minutes after your request. If you didn’t request it, ignore this email.";
       MailApp.sendEmail({
         to: job.address, subject: title + team, name: "3X3 Tournament",
         body: title + team + "\n\n" + url + "\n\n" + note,

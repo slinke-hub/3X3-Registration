@@ -196,6 +196,7 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
       $("editError").textContent = "";
       let result;
       try {
+        if (op === "editUser") payload.lang = state.lang;
         result = await api(op, payload);
       } catch (e) {
         if (e.message === "signIn") {
@@ -215,11 +216,11 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
         eventSearch = "";
         teamSearch = "";
       }
-      if (result.invite) setInvite(result.invite, result.ref || payload.email);
+      if (result.setupEmail || result.invite) setInvite(result.invite, result.setupEmail || result.ref || payload.email);
       await loadDashboard();
       toast(t("updated"));
       if (result.invite && result.ref) showSetupLink(result.ref);
-      else if (result.invite) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
+      else if (result.setupEmail || result.invite) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
     });
   };
   dialog.showModal();
@@ -490,8 +491,14 @@ function editTeamDialog(x, focus) {
 }
 
 function inviteBlock() {
-  if (!invitation) return "";
+  if (!inviteEmail) return "";
   const u = dashboard.staff.find((s) => s.login === inviteEmail);
   if (!u) return "";
+  if (!invitation) {
+    const status = dashboard.setupDelivery?.[u.userId];
+    if (!status) return "";
+    const help = ["setupExpired", "setupFailed"].includes(status) ? "setupRetry" : status === "setupDelayed" ? "setupWait" : "setupHelp";
+    return `<div class="block invitation" role="status"><h3>${t(status)} · <bdi>${html(u.email)}</bdi></h3><p>${t(help)}</p></div>`;
+  }
   return `<div class="block invitation"><h3>${html(t("inviteFor", { email: u.email }))}</h3><p>${t(u.team ? "handoffHelp" : "sendInvite")}</p><small dir="ltr">${html(invitation)}</small>${button("link", "link", "primary", invitation)}</div>`;
 }

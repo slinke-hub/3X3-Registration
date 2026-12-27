@@ -117,8 +117,9 @@ async function openPortal() {
 }
 async function loadDashboard() {
   dashboard = await api("dashboard");
-  if (invitation && !dashboard.staff?.some((s) => s.login === inviteEmail && s.pending && s.enabled))
-    invitation = "";
+  if (inviteEmail && !dashboard.staff?.some((s) => s.login === inviteEmail && s.pending && s.enabled)) {
+    invitation = inviteEmail = "";
+  }
   if (dashboard.team) tab = "teamStats";
   else if (!tab || tab === "teamStats") tab = dashboard.role === "admin" ? "events" : "games";
   if (dashboard.events && !dashboard.events.some((e) => e.code === selectedEvent))
@@ -173,7 +174,7 @@ let roleFilter = "all",
   userFilter = "",
   inviteEmail = "";
 function staffView() {
-  return `<form class="task" data-task="invite">${inputField("login", "email", "email")}${combo("role", "role", roleChoices())}${submitButton("invite")}</form>
+  return `<form class="task" data-task="invite">${inputField("login", "email", "email")}${combo("role", "role", roleChoices())}${submitButton(dashboard.setupReady ? "inviteAndSend" : "invite")}</form>
  ${inviteBlock()}
  <div class="fields account-filters"><div class="field"><label for="findUser">${t("findUser")}</label><input type="search" id="findUser" value="${html(userFilter)}"></div>
  ${combo("filterRole", "filterRole", [["all", t("allRoles")], ...roleChoices(), ["captain", t("captain")]], roleFilter)}</div>
@@ -192,13 +193,14 @@ function accountList() {
       )
       .map((s) => {
         const self = s.login === dashboard.login;
+        const delivery = dashboard.setupDelivery?.[s.userId];
         const status = !s.enabled ? "inactiveStatus" : s.pending ? "pending" : "activeStatus";
         return `<article class="account-row">
     <div class="account-info"><div class="account-title"><strong><bdi>${html(s.displayName || s.email)}</bdi></strong>${self ? `<span class="badge">${t("self")}</span>` : ""}</div>
     ${s.displayName ? `<small dir="auto">${html(s.email)}</small>` : ""}
     ${s.team ? `<small>${html(teamBy(s.team).name)} · <bdi>${html(s.team)}</bdi></small>` : ""}
-    <div class="account-tags"><span class="role-tag ${s.role}">${t(s.role)}</span><span class="account-status ${status}">${t(status)}</span></div></div>
-    <div class="tools">${s.pending && s.enabled ? button("renew", "renew", "link", s.login) : ""}
+    <div class="account-tags"><span class="role-tag ${s.role}">${t(s.role)}</span><span class="account-status ${status}">${t(status)}</span>${delivery ? `<span class="account-status ${delivery}">${t(delivery)}</span>` : ""}</div></div>
+    <div class="tools">${s.pending && s.enabled ? button("renew", s.team || !dashboard.setupReady ? "renew" : "resendSetup", "link", s.login) : ""}
     ${!self && s.enabled && !s.pending ? button("issueReset", "resetCode", "link", s.userId) : ""}
     ${!self && !s.pending ? button("toggleStaff", s.enabled ? "disable" : "enable", "link", s.login) : ""}
     ${button("editUser", "edit", "outline", s.userId, `aria-label="${t("editAccount")} · ${html(s.email)}"`)}</div>
@@ -220,7 +222,7 @@ function editInput(id, key, val, type = "text", max = 80, optional = false) {
 function editDialog(op, record) {
   const self = record.login === dashboard.login;
   const roleLocked = record.team || self;
-  const text = self ? "selfNote" : record.team ? "captainNote" : record.pending ? "pendingNote" : "editNote";
+  const text = self ? "selfNote" : record.team ? "captainNote" : record.pending ? (dashboard.setupReady ? "pendingNote" : "manualPendingNote") : "editNote";
   const fields = `${editInput("displayName", "displayName", record.displayName, "text", 80, !record.team)}
    ${editInput("email", record.team ? "email" : "signInEmail", record.email, "email", record.team ? 80 : 180)}
    ${record.team ? editInput("phone", "phone", record.phone, "tel") : ""}
@@ -323,7 +325,7 @@ async function locked(fn) {
 }
 function setInvite(secret, email) {
   inviteEmail = email.trim().toLowerCase();
-  invitation = location.origin + "/?portal=1&lang=" + state.lang + "#setup=" + secret;
+  invitation = secret ? location.origin + "/?portal=1&lang=" + state.lang + "#setup=" + secret : "";
 }
 root.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -331,7 +333,7 @@ root.addEventListener("submit", (e) => {
     op = f.dataset.task,
     p = Object.fromEntries(new FormData(f));
   locked(async () => {
-    if (op === "requestReset") p.lang = state.lang;
+    if (op === "requestReset" || op === "invite") p.lang = state.lang;
     if (op === "activate" || op === "recover" || op === "resetByEmail") {
       const issue = passwordProblem(p.password, p.repeat);
       if (issue) throw Error(issue);
@@ -351,13 +353,14 @@ root.addEventListener("submit", (e) => {
       f.reset();
     }
     if (result.event) selectedEvent = result.event;
-    if (result.invite) {
-      setInvite(result.invite, p.login);
+    if (result.setupEmail || result.invite) {
+      setInvite(result.invite, result.setupEmail || p.login);
       userFilter = "";
       roleFilter = "all";
     }
     if (op === "activate" || op === "login" || op === "recover") f.reset();
     await loadDashboard();
+    if (result.setupEmail) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
     if (result.id) openGame(result.id);
   });
 });
@@ -458,7 +461,7 @@ document.addEventListener("click", (e) => {
           roleFilter = "all";
         }
         tab = v;
-        invitation = "";
+        invitation = inviteEmail = "";
         paint();
         break;
       case "refresh":
@@ -511,9 +514,12 @@ document.addEventListener("click", (e) => {
           showSetupLink(account.team);
           break;
         }
-        setInvite((await api("invite", { login: v, role: account.role })).invite, v);
+        const sent = await api("invite", {
+          login: v, role: account.role, lang: state.lang, userId: account.userId, revision: account.revision,
+        });
+        setInvite(sent.invite, sent.setupEmail || v);
         await loadDashboard();
-        root.querySelector(".invitation").scrollIntoView({ block: "center" });
+        root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
         break;
       }
       case "open":

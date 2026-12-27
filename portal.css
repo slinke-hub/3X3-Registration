@@ -648,9 +648,13 @@ a {
   vertical-align: middle;
   margin-inline-end: 6px;
 }
+.account-status.setupDelayed,
+.account-status.setupQueued,
 .account-status.pending {
   color: #ffce6a;
 }
+.account-status.setupExpired,
+.account-status.setupFailed,
 .account-status.inactiveStatus {
   color: #ff9898;
 }
