@@ -11,7 +11,16 @@ const categories = [
 ];
 const palette = ["#183262", "#e33946", "#ffffff", "#08090b", "#f5b800", "#ff6b00", "#3965ef", "#13a765"];
 const consent = ["game", "start", "ids", "accept"];
-const key = "3x3-registration-2026-v1";
+const params = new URLSearchParams(location.search);
+const portalMode = params.has("portal");
+const offline = location.protocol === "file:";
+const eventCode = params.get("event") || "open";
+const key = "3x3-registration-v2-" + eventCode;
+let eventTitle = "",
+  busy = false,
+  entryError = "";
+const portalUrl = () => "?portal=1&lang=" + state.lang + "&event=" + encodeURIComponent(eventCode);
+const entryUrl = () => "?lang=" + state.lang + "&event=" + encodeURIComponent(eventCode);
 const $ = (id) => document.getElementById(id);
 const form = $("wizard"),
   dialog = $("dialog");
@@ -21,12 +30,18 @@ const escapeHtml = (value) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 const html = escapeHtml;
-const today = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
+const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Riyadh" });
 function initial(lang = "en") {
-  return { lang, step: 1, division: "rec", category: "0", jersey: "5", substitute: false, ref: "" };
+  return {
+    requestId: crypto.randomUUID(),
+    lang,
+    step: 1,
+    division: "rec",
+    category: "0",
+    jersey: "5",
+    substitute: false,
+    ref: "",
+  };
 }
 let state = initial(),
   restored = false,
@@ -49,6 +64,7 @@ try {
   /* Storage may be disabled for local files. */
 }
 
+if (["ar", "en"].includes(params.get("lang"))) state.lang = params.get("lang");
 function t(name, data = {}) {
   const value = translations[state.lang][name];
   return typeof value === "string" ? value.replace(/{(\w+)}/g, (_, k) => data[k]) : value;
@@ -123,10 +139,10 @@ function shell() {
   document.title = t("title") + " | 3X3 " + t("tournament");
   $("top").innerHTML =
     `<div class="brand"><img src="assets/mark.svg" width="76" height="31" alt="3X3">${t("tournament")}</div>
-    <span id="status"></span><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
+    <span id="status"></span><a id="portalLink" href="${portalMode ? entryUrl() : portalUrl()}">${t(portalMode ? "register" : "portal")}</a><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
   $("hero").innerHTML = `<div class="eyebrow"><i></i>${t("sport")}</div><h1>${t("title")}</h1>
-    <div class="meta">${icon("calendar")}${t("season")}<b></b>${icon("users")}${t("size")}</div>`;
+    <div class="meta">${icon("calendar")}${html(eventTitle) || t("season")}<b></b>${icon("users")}${t("size")}</div>`;
   $("progress").setAttribute("aria-label", t("progress"));
   $("progress").hidden = !!state.ref;
   $("progress").innerHTML = `<ol>${t("steps")
@@ -166,23 +182,15 @@ function categoryCards() {
 }
 
 function field(id, key, options = {}) {
-  const {
-    type = "text",
-    note,
-    placeholder,
-    wide = false,
-    attrs = "",
-    optional = false,
-    limit = 80,
-  } = options;
-  const common = `id="${id}" name="${id}" aria-describedby="error-${id}${note ? " note-" + id : ""}" ${optional ? "" : "required"}`;
+  const { type = "text", note, placeholder, wide = false, attrs = "", limit = 80 } = options;
+  const common = `id="${id}" name="${id}" aria-describedby="error-${id}${note ? " note-" + id : ""}" required`;
   const input =
     type === "select"
       ? `<select ${common}><option value="">${t("choose")}</option>${t("positions")
           .map((p, i) => `<option value="${i}" ${value(id) === String(i) ? "selected" : ""}>${p}</option>`)
           .join("")}</select>`
       : `<input ${common} type="${type}" value="${html(state[id])}" ${placeholder ? `placeholder="${t(placeholder)}"` : ""} ${attrs} ${type === "date" ? "" : `maxlength="${limit}"`}>`;
-  return `<div class="field${wide ? " wide" : ""}"><label for="${id}">${t(key)}${optional ? ` <small>(${t("optional")})</small>` : ""}</label>
+  return `<div class="field${wide ? " wide" : ""}"><label for="${id}">${t(key)}</label>
     ${input}${errorBox(id)}${note ? `<small id="note-${id}">${note}</small>` : ""}</div>`;
 }
 function contact(prefix) {
@@ -235,7 +243,6 @@ function player(i) {
       ${field(prefix + "number", "number", { placeholder: "numberHint", attrs: 'inputmode="numeric"', limit: 5 })}
       ${field(prefix + "height", "height", { placeholder: "heightHint", attrs: 'inputmode="numeric"', limit: 5 })}
       ${field(prefix + "position", "position", { type: "select" })}
-      ${field(prefix + "fiba", "fiba", { wide: true, optional: true, note: t("fibaNote") })}
     </div></section>`;
 }
 function rosterStep() {
@@ -252,8 +259,7 @@ function waiverStep() {
   return `<h3>${t("rules")}</h3>${consent.slice(0, 3).map(checkbox).join("")}
     <h3>${t("liability")}</h3>
     <button type="button" class="link" id="terms">${icon("file")}${t("read")}</button>${checkbox("accept")}
-    <div class="fields signature">${field("signature", "signature", { note: t("signNote"), placeholder: "nameHint" })}
-    <div class="field"><label for="date">${t("date")}</label><input id="date" value="${dateLabel(state.signed || today())}" readonly></div></div>`;
+`;
 }
 
 function ticket() {
@@ -273,16 +279,16 @@ function ticket() {
     <div class="color-note"><i style="background:${jerseyColor()}"></i>${t("jersey")} · <bdi>${t("colors")[state.jersey] || html(state.custom)}</bdi></div>
     <div class="contact"><strong>${t("captain")}</strong> ${["name", "email", "phone"].map((k) => `<bdi>${html(value("p1" + k))}</bdi>`).join("")}</div>
     ${section(t("headings")[2], 3)}
-    <div class="scroll"><table><thead><tr><th>#</th>${["name", "position", "height", "dob", "fiba"].map((k) => `<th>${t(k)}</th>`).join("")}<th class="print-only">${t("checkIn")}</th></tr></thead>
+    <div class="scroll"><table><thead><tr><th>#</th>${["name", "position", "height", "dob"].map((k) => `<th>${t(k)}</th>`).join("")}<th class="print-only">${t("checkIn")}</th></tr></thead>
     <tbody>${Array.from({ length: count() }, (_, i) => {
       const get = (k) => html(value("p" + (i + 1) + k));
       return `<tr><td>${Number(get("number"))}</td><td><bdi>${get("name")}</bdi>${i === 0 ? `<small class="gold">${t("captain")}</small>` : i === 3 ? `<small>${t("sub")}</small>` : ""}</td>
         <td data-label="${t("position")}">${t("positions")[get("position")]}</td><td data-label="${t("height")}">${get("height")}</td>
         <td data-label="${t("dob")}"><bdi dir="ltr">${get("dob")}</bdi></td>
-        <td data-label="${t("fiba")}"><bdi>${get("fiba") || "—"}</bdi></td><td class="print-only"><span></span></td></tr>`;
+        <td class="print-only"><span></span></td></tr>`;
     }).join("")}</tbody></table></div>
     ${section(t("headings")[3], 4)}
-    <div class="signed">${icon("check")} ${t("signature")} · <bdi>${html(value("signature"))}</bdi> · ${dateLabel(state.signed)}</div>
+    <div class="signed">${icon("check")}${t("accepted")}</div>
     <div class="fees"><div>${t("fee")}${price(fee)}</div><div>${t("fees")}${price(0)}</div>
     <div><b>${t("total")}</b>${price(fee)}</div></div>
     ${state.ref ? `<b>${t("payment")}</b> · ${t("methods")[state.payment]}<p class="note">${t("paymentNotes")[state.payment]}</p>` : ""}
@@ -296,12 +302,19 @@ function reviewStep() {
       .map((label, i) => radio("payment", i, icon(["phone", "bank", "card"][i]) + label + tick, "method"))
       .join("")}
     </fieldset>${errorBox("payment")}<p class="note" id="payment-note" aria-live="polite">${t("paymentNotes")[state.payment] || ""}</p>
-    <p class="note">${t(saved ? "local" : "temporary")}</p>`
+    ${
+      offline
+        ? `<p class="note">${t("local")}</p>`
+        : `<section class="access"><h3>${t("captainAccess")}</h3>
+     <p class="note">${t("accessNote")}</p>${passwordFields()}<small class="error" role="alert" id="regError"></small></section>`
+    }`
   );
 }
 function confirmation() {
   return `<div class="success">${icon("check")}<h2 tabindex="-1">${t("done")}</h2></div>
-    <p class="note">${t(saved ? "local" : "temporary")}</p>${ticket()}
+    <p class="note">${t(offline ? "local" : "receipt")}</p>${ticket()}
+    ${offline ? "" : `<a class="primary team-link" href="${portalUrl()}">${t("teamStats")}${icon("next")}</a>`}
+    ${playerCards(teamFromDraft())}
     <div class="actions"><button type="button" class="primary" id="print">${icon("print")}${t("print")}</button>
     <button type="button" class="outline" id="copy">${icon("copy")}${t("copy")}</button>
     <button type="button" class="link" id="another">${icon("plus")}${t("another")}</button></div>`;
@@ -321,7 +334,6 @@ function render(animate = false) {
       <button type="submit" class="primary">${t(step === 5 ? "submit" : "next")}${icon("next")}</button>
     </div>`;
 }
-const normalize = (text) => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 const digits = (text) => text.replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) % 16));
 function validate(step) {
   const errors = {};
@@ -374,14 +386,11 @@ function validate(step) {
       const height = value(p + "height");
       if (height && (!/^\d{2,3}$/.test(height) || +height < 50 || +height > 280))
         errors[p + "height"] = t("badHeight");
-      if (!/^[0-2]$/.test(value(p + "position"))) errors[p + "position"] = t("required");
+      if (!/^[0-4]$/.test(value(p + "position"))) errors[p + "position"] = t("required");
     }
   }
   if (step === 4) {
     for (const k of consent) if (state[k] !== true) errors[k] = t("confirm");
-    requireValue("signature");
-    if (value("signature") && normalize(value("signature")) !== normalize(value("p1name")))
-      errors.signature = t("badSignature");
   }
   if (step === 5 && !/^[0-2]$/.test(value("payment"))) errors.payment = t("selectPayment");
   return errors;
@@ -440,7 +449,7 @@ function reference() {
   } catch {}
   return ref;
 }
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (state.ref) return;
   for (let n = 1; n <= state.step; n++) {
@@ -451,19 +460,52 @@ form.addEventListener("submit", (event) => {
       return;
     }
   }
-  if (state.step === 5) state.ref = reference();
+  if (busy) return;
+  if (state.step === 5) {
+    if (offline) state.ref = reference();
+    else {
+      const password = $("password").value;
+      const msg = passwordProblem(password, $("repeat").value);
+      if (msg) {
+        $("regError").textContent = t(msg);
+        $("password").focus();
+        return;
+      }
+      busy = true;
+      form.inert = true;
+      $("top").inert = true;
+      const submit = form.querySelector("[type=submit]");
+      submit.textContent = t("working");
+      try {
+        const details = registrationData();
+        const result = await api("register", {
+          event: eventCode,
+          details,
+          requestId: state.requestId,
+          password,
+        });
+        state.ref = result.ref;
+      } catch (e) {
+        $("regError").textContent = messageFor(e);
+        submit.textContent = t("submit");
+        return;
+      } finally {
+        busy = false;
+        form.inert = false;
+        $("top").inert = false;
+      }
+    }
+  }
   go(Math.min(state.step + 1, 5));
 });
 
 function invalidateConsent() {
   for (const id of consent) state[id] = false;
-  state.signature = "";
-  state.signed = "";
 }
 form.addEventListener("input", (event) => {
   const field = event.target,
     id = field.name;
-  if (!id || state.ref) return;
+  if (!id || state.ref || field.type === "password") return;
   if (id === "tag" || /number$|height$/.test(id)) {
     const pos = field.selectionStart;
     field.value = id === "tag" ? field.value.toUpperCase().slice(0, 3) : digits(field.value);
@@ -482,10 +524,7 @@ form.addEventListener("input", (event) => {
     form.querySelectorAll('[name="jersey"]').forEach((el) => (el.checked = false));
   }
   if (id === "jersey" || id === "custom") $("hex").textContent = state.jersey === "custom" ? next : "";
-  if (id === "signature") {
-    state.signed = next ? today() : "";
-    $("date").value = dateLabel(today());
-  }
+
   if (id === "division") {
     form.querySelector(".categories").innerHTML = categoryCards();
   }
@@ -496,7 +535,12 @@ form.addEventListener("input", (event) => {
 });
 form.addEventListener("focusout", (event) => {
   const field = event.target;
-  if (field.name && field.value && ["text", "tel", "date", "email"].includes(field.type)) {
+  if (
+    field.type !== "password" &&
+    field.name &&
+    field.value &&
+    ["text", "tel", "date", "email"].includes(field.type)
+  ) {
     touched.add(field.name);
     showErrors();
   }
@@ -551,14 +595,22 @@ async function copyReference() {
 }
 document.addEventListener("click", (event) => {
   const btn = event.target.closest("button");
-  if (!btn || btn.disabled) return;
+  if (!btn || btn.disabled || portalMode) return;
   if (btn.dataset.step && +btn.dataset.step < state.step) return go(+btn.dataset.step);
   switch (btn.id) {
     case "language": {
       const y = scrollY;
       state.lang = state.lang === "en" ? "ar" : "en";
+      if (entryError) {
+        showEntryError();
+        return;
+      }
       toast("");
+      const credentials = ["password", "repeat"].map((id) => $(id)?.value);
       render();
+      ["password", "repeat"].forEach((id, i) => {
+        if ($(id)) $(id).value = credentials[i] || "";
+      });
       if (!state.ref) showErrors();
       $("language").focus({ preventScroll: true });
       window.scrollTo(0, y);
@@ -591,12 +643,51 @@ document.addEventListener("click", (event) => {
       break;
   }
 });
-if (!state.ref) {
-  for (let i = 1; i < state.step; i++)
-    if (Object.keys(validate(i)).length) {
-      state.step = i;
-      break;
-    }
+function registrationData() {
+  const out = {};
+  for (const k of ["team", "tag", "city", "division", "category", "jersey", "payment", "p1email", "p1phone"])
+    out[k] = value(k);
+  if (state.jersey === "custom") out.custom = state.custom;
+  for (const k of [...consent, "substitute"]) out[k] = state[k];
+  for (let i = 1; i <= count(); i++)
+    for (const k of ["name", "number", "position", "height", "dob"]) out["p" + i + k] = value("p" + i + k);
+  return out;
 }
-render();
-if (restored) toast(t("restored"));
+function showEntryError() {
+  shell();
+  $("progress").hidden = true;
+  form.innerHTML = `<div class="content"><h2>${msg(entryError)}</h2><a class="link" href="">${t("retry")}</a></div>`;
+}
+async function start() {
+  if (portalMode) return openPortal();
+  if (!state.ref)
+    for (let i = 1; i < state.step; i++)
+      if (Object.keys(validate(i)).length) {
+        state.step = i;
+        break;
+      }
+  if (!offline) {
+    if (eventCode === "open") render();
+    else {
+      shell();
+      $("progress").hidden = true;
+    }
+    try {
+      const data = await api("event", { event: eventCode });
+      if (eventCode !== "open") eventTitle = data.title;
+    } catch (e) {
+      if (!state.ref && (eventCode !== "open" || e.message === "closedEvent")) {
+        entryError = e.message;
+        showEntryError();
+        return;
+      }
+    }
+    if (eventCode === "open") {
+      if (restored) toast(t("restored"));
+      return;
+    }
+  }
+  render();
+  if (restored) toast(t("restored"));
+}
+document.addEventListener("DOMContentLoaded", start);

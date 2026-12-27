@@ -1177,9 +1177,6 @@ input[type="checkbox"] {
   margin: -8px 0 4px;
   font-size: 14px;
 }
-.signature {
-  margin-top: 24px;
-}
 dialog {
   background: var(--bg-surface);
   color: white;
@@ -1459,33 +1456,33 @@ td:nth-child(6) {
   }
 }
 @media screen and (max-width: 759px) {
-  .scroll,
-  table,
-  tbody {
+  .ticket .scroll,
+  .ticket table,
+  .ticket tbody {
     display: block;
   }
-  thead {
+  .ticket thead {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;
     height: 1px;
     overflow: hidden;
   }
-  tbody tr {
+  .ticket tbody tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
     border-top: var(--line);
     padding-block: 12px;
     gap: 8px 12px;
   }
-  tbody td:nth-child(n) {
+  .ticket tbody td:nth-child(n) {
     display: block;
     min-width: 0;
     border: none;
     padding: 0;
     white-space: normal;
   }
-  tbody td:first-child {
+  .ticket tbody td:first-child {
     grid-area: 1/1/2/3;
     align-self: start;
     background: #263349;
@@ -1496,24 +1493,24 @@ td:nth-child(6) {
     text-align: center;
     color: #fff;
   }
-  tbody td:nth-child(2) {
+  .ticket tbody td:nth-child(2) {
     grid-area: 1/1/2/3;
     margin-inline-start: 42px;
     font-size: 15px;
     font-weight: 700;
     align-self: center;
   }
-  tbody td:nth-child(2) small {
+  .ticket tbody td:nth-child(2) small {
     font-size: 12px;
     margin: 0;
   }
-  td[data-label]:before {
+  .ticket td[data-label]:before {
     content: attr(data-label);
     color: #A7B5CA;
     display: block;
     font-size: 12px;
   }
-  tbody td.print-only:nth-child(n) {
+  .ticket tbody td.print-only:nth-child(n) {
     display: none;
   }
 }

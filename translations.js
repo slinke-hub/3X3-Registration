@@ -98,14 +98,7 @@ phrase("cm", "cm", "سم");
 phrase("heightHint", "e.g. 180", "مثال، 180");
 phrase("position", "Primary position", "المركز الأساسي");
 phrase("choose", "Select position", "اختر المركز");
-phrase("positions", ["Guard", "Wing", "Big"], ["صانع ألعاب", "جناح", "ارتكاز"]);
-phrase("fiba", "FIBA 3x3 ID", "معرّف فيبا 3×3");
-phrase("optional", "Optional", "اختياري");
-phrase(
-  "fibaNote",
-  "Find this ID on your FIBA 3x3 player profile.",
-  "ستجد المعرّف في ملف اللاعب على موقع فيبا 3×3.",
-);
+phrase("positions", ["PG", "SG", "PF", "SF", "C"], ["PG", "SG", "PF", "SF", "C"]);
 phrase("rules", "FIBA 3x3 quick rules", "قواعد فيبا 3×3 المختصرة");
 phrase(
   "game",
@@ -181,13 +174,6 @@ phrase(
     ],
   ],
 );
-phrase("signature", "Captain’s signature", "توقيع القائد");
-phrase(
-  "signNote",
-  "Type the captain’s full name exactly as listed on the roster.",
-  "اكتب اسم القائد بالكامل كما يظهر في قائمة اللاعبين.",
-);
-phrase("date", "Signature date", "تاريخ التوقيع");
 phrase("edit", "Edit", "تعديل");
 phrase("reference", "Reference ID", "الرقم المرجعي");
 phrase("referencePreview", "Reference preview", "معاينة الرقم المرجعي");
@@ -219,11 +205,6 @@ phrase(
   "This form saves your ticket in this browser only. Share it with the organizer to complete check-in. No payment is taken online.",
   "يحفظ هذا النموذج التذكرة في هذا المتصفح فقط. شاركها مع المنظم لإتمام تسجيل الحضور. لا تُحصّل أي مبالغ عبر الإنترنت.",
 );
-phrase(
-  "temporary",
-  "Storage is unavailable. Print your ticket before closing this page and share it with the organizer. No payment is taken online.",
-  "الحفظ غير متاح. اطبع التذكرة قبل إغلاق الصفحة وشاركها مع المنظم. لا تُحصّل أي مبالغ عبر الإنترنت.",
-);
 phrase("submit", "Submit registration", "إرسال التسجيل");
 phrase("done", "Registration ticket ready", "تذكرة التسجيل جاهزة");
 phrase("print", "Print check-in sheet", "طباعة كشف الحضور");
@@ -241,10 +222,184 @@ phrase("badAge", "Age requirement not met. {age}", "شرط العمر غير م�
 phrase("badNumber", "Enter a whole number from 0 to 99.", "أدخل رقماً صحيحاً بين 0 و99.");
 phrase("duplicate", "This jersey number is already taken.", "رقم القميص مستخدم بالفعل.");
 phrase("badHeight", "Enter a height from 50 to 280 cm.", "أدخل طولاً من 50 إلى 280 سم.");
-phrase(
-  "badSignature",
-  "The signature must match the captain’s full name.",
-  "يجب أن يطابق التوقيع اسم القائد بالكامل.",
-);
 phrase("selectPayment", "Choose a payment method.", "اختر طريقة الدفع.");
 phrase("selectCategory", "Select a category.", "اختر الفئة.");
+
+phrase("portal", "Sign in", "دخول");
+phrase("register", "Registration", "التسجيل");
+phrase("accepted", "Rules and waiver accepted", "تمت الموافقة على القواعد والإقرار");
+phrase("captainAccess", "Captain access", "حساب القائد");
+phrase(
+  "accessNote",
+  "Choose a password for your team stats. Sign in with your team reference and this password. Registration sends your roster to the organizer. Payment is separate.",
+  "اختر كلمة مرور لإحصائيات فريقك. سجّل الدخول بالرقم المرجعي وكلمة المرور. تُرسل قائمة اللاعبين إلى المنظم والدفع منفصل.",
+);
+phrase(
+  "receipt",
+  "Your team is registered. Keep your reference to sign in and see game stats. Payment is separate.",
+  "تم تسجيل فريقك. احتفظ بالرقم المرجعي للدخول ومتابعة الإحصائيات. الدفع منفصل.",
+);
+phrase("password", "Password", "كلمة المرور");
+phrase("newPassword", "New password", "كلمة المرور الجديدة");
+phrase("repeat", "Confirm password", "تأكيد كلمة المرور");
+phrase(
+  "passwordRule",
+  "Use at least 10 characters and at most 72 UTF-8 bytes.",
+  "استخدم 10 أحرف على الأقل وبحد أقصى 72 بايت.",
+);
+phrase("mismatch", "Passwords don’t match.", "كلمتا المرور غير متطابقتين.");
+phrase("badInvite", "This setup link is expired or already used.", "رابط التفعيل منتهي الصلاحية أو مستخدم.");
+phrase("setup", "Set your password", "تعيين كلمة المرور");
+phrase("identifier", "Staff email or team reference", "بريد الموظف أو الرقم المرجعي للفريق");
+phrase(
+  "loginHelp",
+  "Captains use their 3X3 reference. Staff use their invited email address.",
+  "يدخل القائد برقم الفريق المرجعي والموظف بالبريد المدعو.",
+);
+phrase("signIn", "Please sign in.", "يرجى تسجيل الدخول.");
+phrase(
+  "badLogin",
+  "Check your email or reference and password.",
+  "تحقق من البريد أو الرقم المرجعي وكلمة المرور.",
+);
+phrase("logout", "Sign out", "خروج");
+phrase("denied", "You do not have access to this action.", "لا تملك صلاحية تنفيذ هذا الإجراء.");
+phrase(
+  "slowDown",
+  "Too many attempts. Try again in 10 minutes.",
+  "محاولات كثيرة. أعد المحاولة بعد 10 دقائق.",
+);
+phrase("invalid", "Check the entered details and try again.", "تحقق من البيانات وأعد المحاولة.");
+phrase("network", "Could not reach the server. Please retry.", "تعذر الاتصال بالخادم. أعد المحاولة.");
+phrase("retry", "Retry", "إعادة المحاولة");
+phrase("working", "Please wait…", "يرجى الانتظار…");
+phrase("closedEvent", "Registration is closed or this link is invalid.", "التسجيل مغلق أو الرابط غير صالح.");
+phrase(
+  "ageError",
+  "Check each birth date against this category’s eligibility.",
+  "تحقق من تواريخ الميلاد وشروط الفئة.",
+);
+phrase("admin", "Tournament admin", "إدارة البطولة");
+phrase("referee", "Referee", "حكم");
+phrase("scorer", "Scorekeeper", "مسجّل النتائج");
+phrase("events", "QR registrations", "رموز التسجيل");
+phrase("teams", "Teams", "الفرق");
+phrase("games", "Games", "المباريات");
+phrase("staff", "Staff", "الطاقم");
+phrase("event", "Tournament", "البطولة");
+phrase("createEvent", "Create registration QR", "إنشاء رمز التسجيل");
+phrase("link", "Copy link", "نسخ الرابط");
+phrase("linkCopied", "Link copied", "نُسخ الرابط");
+phrase("downloadQR", "Download QR", "تنزيل الرمز");
+phrase("openEvent", "Open registration", "فتح التسجيل");
+phrase("closeEvent", "Close registration", "إغلاق التسجيل");
+phrase("scan", "Scan to register your team", "امسح الرمز لتسجيل فريقك");
+phrase("invite", "Create staff account", "إنشاء حساب للطاقم");
+phrase("role", "Role", "الدور");
+phrase("disable", "Disable", "تعطيل");
+phrase("enable", "Enable", "تفعيل");
+phrase("pending", "Pending setup", "بانتظار التفعيل");
+phrase(
+  "sendInvite",
+  "Send this private, one-time setup link to the invited staff member. It expires in 48 hours.",
+  "أرسل هذا الرابط الخاص للشخص المدعو. يُستخدم مرة واحدة خلال 48 ساعة.",
+);
+phrase("renew", "Replace setup link", "تجديد رابط التفعيل");
+phrase("alreadyExists", "That account already exists.", "الحساب موجود بالفعل.");
+phrase("schedule", "Schedule game", "جدولة مباراة");
+phrase("home", "Home", "المضيف");
+phrase("away", "Away", "الضيف");
+phrase("venue", "Court / venue", "الملعب");
+phrase("tip", "Tip-off (local time)", "بدء المباراة (التوقيت المحلي)");
+phrase(
+  "matchError",
+  "Choose two different teams from the same tournament.",
+  "اختر فريقين مختلفين من البطولة نفسها.",
+);
+phrase("noTeams", "Registered teams will appear here.", "ستظهر هنا الفرق المسجلة.");
+phrase("noGames", "No games scheduled yet.", "لا توجد مباريات مجدولة بعد.");
+phrase(
+  "needTeams",
+  "Register two teams in this tournament to schedule a game.",
+  "سجّل فريقين في هذه البطولة لجدولة المباراة.",
+);
+phrase(
+  "noStaff",
+  "Create an account to give staff scoresheet access.",
+  "أنشئ حساباً لمنح صلاحية إدخال الإحصائيات.",
+);
+phrase("sheet", "Official scoresheet", "ورقة تسجيل المباراة");
+phrase("finalize", "Save & finalize", "حفظ وإنهاء المباراة");
+phrase(
+  "finalQuestion",
+  "Finalize these scores? Only the admin can correct a final result.",
+  "هل تريد اعتماد النتيجة؟ يمكن للمسؤول فقط تصحيح النتيجة النهائية.",
+);
+phrase("saveGame", "Save progress", "حفظ التقدم");
+phrase("savedGame", "Scoresheet saved", "حُفظت النتائج");
+phrase("printGame", "Print / PDF", "طباعة / PDF");
+phrase("scheduled", "Scheduled", "مجدولة");
+phrase("live", "Live", "مباشر");
+phrase("finished", "Final", "نهائية");
+phrase("clock", "Game clock", "ساعة المباراة");
+phrase("duration", "Minutes", "الدقائق");
+phrase("play", "Start", "بدء");
+phrase("pause", "Pause", "إيقاف مؤقت");
+phrase("resetClock", "Reset clock", "إعادة ضبط الساعة");
+phrase("expiredClock", "Time’s up", "انتهى الوقت");
+phrase("teamTotals", "Team totals", "إجمالي الفريق");
+phrase(
+  "rosterError",
+  "Roster changed. Refresh before saving.",
+  "تغيرت قائمة اللاعبين. حدّث الصفحة قبل الحفظ.",
+);
+phrase(
+  "conflict",
+  "Another update was saved. Reload to get the latest version.",
+  "تم حفظ تعديل آخر. حدّث الصفحة لعرض آخر نسخة.",
+);
+phrase("locked", "This game is final.", "تم اعتماد النتيجة النهائية.");
+phrase(
+  "reorder",
+  "Drag to reorder or use up and down arrows",
+  "اسحب لتغيير الترتيب أو استخدم السهمين للأعلى والأسفل",
+);
+phrase("teamStats", "Team & player stats", "إحصائيات الفريق واللاعبين");
+phrase("cards", "Player cards", "بطاقات اللاعبين");
+phrase("downloadCard", "Save card", "حفظ البطاقة");
+phrase("playerList", "Players", "اللاعبون");
+phrase("allGames", "All games", "كل المباريات");
+phrase("refresh", "Refresh", "تحديث");
+phrase("share", "Share PDF via WhatsApp", "مشاركة PDF عبر واتساب");
+phrase("download", "Download PDF", "تنزيل PDF");
+phrase(
+  "shareHelp",
+  "Choose WhatsApp from the share menu. If file sharing isn’t available, attach the downloaded PDF as a document in WhatsApp.",
+  "اختر واتساب من قائمة المشاركة. إذا تعذّرت مشاركة الملفات، أرفق ملف PDF المنزّل كمستند في واتساب.",
+);
+phrase(
+  "attach",
+  "PDF downloaded. Attach it as a document in WhatsApp.",
+  "تم تنزيل الملف. أرفقه كمستند في واتساب.",
+);
+phrase(
+  "columns",
+  ["MIN", "PTS", "REB", "AST", "STL", "BLK", "TO", "FLS"],
+  ["دقائق", "نقاط", "متابعات", "تمريرات", "سرقات", "صد", "فقدان", "أخطاء"],
+);
+phrase(
+  "longColumns",
+  ["Minutes", "Points", "Rebounds", "Assists", "Steals", "Blocks", "Turnovers", "Fouls"],
+  ["دقائق اللعب", "النقاط", "المتابعات", "التمريرات الحاسمة", "السرقات", "الصد", "فقدان الكرة", "الأخطاء"],
+);
+phrase("dirty", "Unsaved changes", "تعديلات غير محفوظة");
+phrase("discard", "Discard unsaved changes?", "تجاهل التعديلات غير المحفوظة؟");
+phrase("record", "Wins · losses · games", "فوز · خسارة · مباريات");
+phrase("details", "Registration details", "بيانات التسجيل");
+phrase("openSheet", "Open scoresheet", "فتح ورقة المباراة");
+phrase("report", "Performance report", "تقرير الأداء");
+phrase(
+  "savedOnDevice",
+  "Offline preview only. Use the live site to submit a team.",
+  "معاينة محلية فقط. استخدم الموقع المباشر لإرسال التسجيل.",
+);
