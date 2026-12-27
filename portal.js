@@ -63,13 +63,14 @@ function vendor(name) {
   }));
 }
 function header(title) {
+  document.body.classList.toggle("auth-page", !dashboard);
   shell();
   $("hero").hidden = true;
   $("panel").hidden = true;
   root.hidden = false;
   $("portalLink").href = entryUrl();
   $("status").innerHTML = dashboard ? accountMenu() : "";
-  document.title = t(title) + " · 3X3";
+  document.title = t(title) + " · KD Court";
 }
 function loginPage(activate = false, recover = false) {
   dialog.close();
@@ -91,12 +92,34 @@ function loginPage(activate = false, recover = false) {
       recover === "email" ? emailRecoveryForm() : recover === "link" ? linkResetForm() : recoveryForm();
     return;
   }
-  root.innerHTML = `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div><h2>${t(activate ? "setup" : "portal")}</h2>
+  root.innerHTML = `<div class="portal-login"><div class="eyebrow"><i></i>${t("sport")}</div>
+ <h2>${t(activate ? "setup" : "loginTitle")}</h2>
+ ${activate ? "" : `<p class="login-hint">${t("loginHint")}</p>`}
  <form data-task="${activate ? "activate" : "login"}" class="stack">
- ${activate ? passwordFields() : `<p class="note">${t("loginHelp")}</p>${inputField("login", "identifier", "text", 'dir="ltr" autocomplete="username"')}${inputField("password", "password", "password", 'autocomplete="current-password"')}`}
- <div class="error" role="alert" id="problem"></div>${submitButton(activate ? "setup" : "portal")}</form>${activate ? "" : button("forgot", "forgot", "link")}</div>`;
-  if (!activate && state.ref) $("login").value = state.ref;
+ ${activate ? passwordFields() : `<div class="field login-field">
+   <label for="login">${t("identifier")}</label>
+   ${icon("person")}<input id="login" name="login" required maxlength="180" dir="auto" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="${t("loginExample")}">
+ </div>
+ <div class="field login-field">
+   <div class="pass-label"><label for="password">${t("password")}</label>${button("forgot", "forgot", "link")}</div>
+   ${icon("lock")}<input id="password" name="password" type="password" required maxlength="100" autocomplete="current-password" placeholder="••••••••">
+   <button type="button" class="reveal-pass" data-action="visibility" aria-label="${t("showPassword")}">${icon("eye")}</button>
+ </div>`}
+ <div class="error" role="alert" id="problem"></div>${submitButton(activate ? "setup" : "portal")}</form>
+ ${activate ? button("loginPage", "backToLogin", "link") : ""}</div>`;
+  if (!activate) {
+    if (state.ref) $("login").value = state.ref;
+    const entry = $("portalLink");
+    entry.innerHTML = icon("users") + t("teamEntry");
+    root.querySelector(".portal-login").append(entry);
+  }
 }
+// A second email link opened in this tab can change only the fragment.
+// Reload to initialize the new token and language, honoring unsaved-game prompts.
+window.addEventListener("hashchange", () => {
+  const link = new URLSearchParams(location.hash.slice(1));
+  if (portalMode && (link.get("setup") || link.get("reset"))) location.reload();
+});
 async function openPortal() {
   if (resetToken) {
     history.replaceState(null, "", location.pathname + location.search);
@@ -106,13 +129,12 @@ async function openPortal() {
     history.replaceState(null, "", location.pathname + location.search);
     return loginPage(true);
   }
-  header("portal");
-  root.innerHTML = `<div class="content">${t("working")}</div>`;
+  loginPage();
+  if (offline) return;
   try {
     await loadDashboard();
   } catch (e) {
-    loginPage();
-    if (e.message !== "signIn") showProblem(e);
+    if (e.message !== "signIn" && !dashboard && !busy) showProblem(e);
   }
 }
 async function loadDashboard() {
@@ -396,6 +418,12 @@ document.addEventListener("click", (e) => {
   if (!action) return;
   locked(async () => {
     switch (action) {
+      case "visibility": {
+        const show = $("password").type === "password";
+        $("password").type = show ? "text" : "password";
+        btn.setAttribute("aria-label", t(show ? "hidePassword" : "showPassword"));
+        break;
+      }
       case "forgot": {
         const login = $("login")?.value || "";
         resetToken = null;

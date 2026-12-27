@@ -7,7 +7,13 @@ function phrase(key, en, ar) {
 
 phrase("title", "Team Registration", "تسجيل الفريق");
 phrase("tournament", "Tournament", "بطولة");
-phrase("sport", "3x3 Basketball", "كرة السلة 3×3");
+phrase("sport", "Tournament portal", "بوابة البطولات");
+phrase("loginTitle", "Welcome back", "مرحبًا بعودتك");
+phrase("loginHint", "Sign in to manage your tournaments or team.", "سجّل الدخول لإدارة بطولاتك أو فريقك.");
+phrase("loginExample", "Email or team reference", "البريد أو الرقم المرجعي للفريق");
+phrase("showPassword", "Show password", "إظهار كلمة المرور");
+phrase("hidePassword", "Hide password", "إخفاء كلمة المرور");
+phrase("teamEntry", "Register a team", "تسجيل فريق");
 phrase("season", "2026 Season", "موسم 2026");
 phrase("size", "3–4 players per team", "3 إلى 4 لاعبين لكل فريق");
 phrase("language", "Change language", "تغيير اللغة");

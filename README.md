@@ -1,11 +1,11 @@
-# 3X3 Tournament
+# KD Court
 
-Mobile-first English and Arabic registration, player cards, scoresheets and captain reports. The production site is [3X3 Registration](https://3x3-registration-xi.vercel.app/). Use [Sign in](https://3x3-registration-xi.vercel.app/?portal=1) for staff and captains.
+Mobile-first English and Arabic registration, player cards, scoresheets and captain reports. The [KD Court homepage](https://3x3-registration-xi.vercel.app/) opens sign-in for staff and captains. Select **Register a team** or follow a tournament QR code to open registration directly.
 
 ## Tournament workflow
 
 1. Activate the admin account with its private one-time setup link. Staff sign in with email and password.
-2. In **Tournaments**, select a tournament or choose **New**. Download the QR image or copy the link. Use **Edit tournament** to update the title, logo, format, schedule, venue, game duration, public notes, fee and registration limits. QR links, registered teams and game schedules stay intact. Closing registration blocks new submissions. The home page uses the default event.
+2. In **Tournaments**, select a tournament or choose **New**. Download the QR image or copy the link. Use **Edit tournament** to update the title, logo, format, schedule, venue, game duration, public notes, fee and registration limits. QR links, registered teams and game schedules stay intact. Closing registration blocks new submissions. The default registration page is [Register a team](https://3x3-registration-xi.vercel.app/?event=open).
 3. A captain submits the roster and chooses a password. Keep the returned reference. The confirmation includes one downloadable PNG per player. Captains log in with the team reference and password. Payment is arranged separately.
 4. In **Users**, invite a scorekeeper, referee or another tournament admin. The app emails a single-use setup link to the registered address in the admin's current language. Links expire after 48 hours. Refresh **Users** to check email status. Resending, changing a pending email or role, or re-enabling a pending account replaces the old link. Disable the account to cancel setup. Captain handoffs remain manual.
 5. Schedule two teams in the same tournament under **Games**. Enter the tip-off in your local time. Both staff roles can edit scoresheets, run the game clock and finalize games. Only admins can correct finalized results.

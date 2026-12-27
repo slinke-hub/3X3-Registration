@@ -28,6 +28,8 @@ module.exports = async function handler(req, res) {
     return respond(400, { error: "invalid" });
   const session_id =
     /(?:^|;\s*)__Host-court3=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || "")?.[1] || "";
+  // A signed-out visit to the landing page needs no database round trip.
+  if (op === "dashboard" && !session_id) return respond(200, { error: "signIn" });
   try {
     const upstream = await fetch(gateway, {
       method: "POST",

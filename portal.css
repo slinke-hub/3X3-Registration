@@ -1653,3 +1653,158 @@ dialog:has(#logoPick) {
     font-size: 11px;
   }
 }
+
+/* KD Court sign-in */
+.court-art { display: none; }
+.brand img:not(.event-logo) { width: 48px; height: 48px; object-fit: contain; }
+body.auth-page {
+  isolation: isolate;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 18% 46%, #1b2942 0, transparent 54%),
+    radial-gradient(ellipse at 96% 100%, #1b263c 0, transparent 45%),
+    var(--bg-primary);
+}
+.auth-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(assets/half-court.svg) 8% 50% / max(930px, 87vw) auto no-repeat;
+  transform: none;
+  opacity: .56;
+  mask-image: linear-gradient(95deg, #000, #0009 56%, transparent);
+  pointer-events: none;
+}
+.auth-page header {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+.auth-page .top {
+  max-width: 1440px;
+  justify-content: flex-end;
+  padding-inline: 12px;
+}
+.auth-page header :is(#portalLink, #status, .brand) { display: none; }
+.auth-page main.wrap {
+  max-width: 1070px;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 78px 24px;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: 1fr minmax(380px, 438px);
+  gap: clamp(36px, 9vw, 160px);
+}
+.auth-page .court-art {
+  display: block;
+  width: min(100%, 410px);
+  aspect-ratio: 1;
+  background:
+    linear-gradient(#ff6700 0 83%, white 83%),
+    url(assets/kd-backdrop.jpg) 55% 44% / 181% auto no-repeat;
+  background-blend-mode: multiply;
+  mix-blend-mode: screen;
+  filter: brightness(1.6);
+}
+.auth-page #portal {
+  width: 100%;
+  padding: clamp(26px,3vw,40px);
+  border-radius: 22px;
+  background: linear-gradient(140deg, #182235fa, #101725fc);
+  border: 1px solid #ffffff1c;
+  box-shadow: 0 30px 85px #02040a66, inset 0 1px #ffffff08;
+}
+.auth-page .portal-login { margin: 0; }
+.auth-page .portal-login h2 {
+  font-size: clamp(28px, 3vw, 35px);
+  line-height: 1.25;
+  letter-spacing: -.045em;
+  margin: 14px 0 22px;
+}
+.auth-page .portal-login h2:has(+ .login-hint) { margin-bottom: 7px; }
+.auth-page .login-hint {
+  margin-bottom: 28px;
+  color: #aab8ce;
+}
+.auth-page #portal .stack { gap: 20px; }
+.auth-page .field label { color: #e6ecf7; font-size: 13px; }
+.auth-page .field input {
+  background: #0b1220;
+  border-color: #354058;
+  border-radius: 10px;
+  height: 50px;
+}
+.auth-page .field input:focus { border-color: var(--accent-orange); }
+.auth-page .login-field { position: relative; }
+.auth-page .login-field input { padding-inline: 44px 14px; }
+.auth-page .login-field #password { padding-inline-end: 48px; }
+.auth-page .login-field input::placeholder { font-size: 14px; color: #8999b3; }
+.login-field > .icon, .reveal-pass {
+  position: absolute;
+  color: #98a9c4;
+}
+.login-field > .icon {
+  inset-inline-start: 15px;
+  bottom: 15px;
+  width: 18px;
+  pointer-events: none;
+}
+.reveal-pass {
+  bottom: 1px;
+  inset-inline-end: 2px;
+  width: 46px;
+  height: 48px;
+}
+.reveal-pass:hover { color: #fff; }
+#password[type=password] + .reveal-pass .slash { display: none; }
+.pass-label { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.auth-page #portal .pass-label .link {
+  font-size: 12px;
+  margin-block: -12px;
+  color: #ff964d;
+}
+.auth-page #portal .primary {
+  min-height: 51px;
+  font-size: 15px;
+  margin-top: 4px;
+}
+.auth-page #portalLink {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff1a;
+  font-size: 14px;
+  color: #e2e9f6;
+}
+.auth-page #portalLink .icon { color: #ff8833; }
+.auth-page #portalLink:hover, .auth-page #portal .link:hover { color: var(--accent-orange-hover); }
+[dir="rtl"] .auth-page::before { transform: scaleX(-1); }
+[dir="rtl"] .auth-page .portal-login h2 { letter-spacing: 0; line-height: 1.55; }
+[dir="rtl"] .auth-page .login-field #login { text-align: right; padding-inline: 44px; }
+@media(max-width: 780px) {
+  .auth-page main.wrap {
+    grid-template-columns: minmax(0, 448px);
+    justify-content: center;
+    align-content: center;
+    padding: 44px 4px 30px;
+    gap: 22px;
+  }
+  .auth-page .court-art { width: clamp(106px, 20svh, 163px); }
+  .auth-page::before { background-position: 75% 17%; background-size: 800px; }
+  .auth-page .top { padding-inline: 0; }
+  .auth-page #portal { padding: clamp(18px, 5.7vw, 30px); }
+  .auth-page .login-hint { font-size: 13px; margin-bottom: 21px; }
+  .auth-page #portal .stack { gap: 16px; }
+}
+@media(max-height: 720px) and (max-width: 780px) {
+  .auth-page main.wrap { padding-block: 30px 20px; gap: 12px; }
+  .auth-page .court-art { width: 96px; }
+  .auth-page #portalLink { margin-top: 16px; padding-top: 14px; }
+}

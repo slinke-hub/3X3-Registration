@@ -12,7 +12,8 @@ const categories = [
 const palette = ["#183262", "#e33946", "#ffffff", "#08090b", "#f5b800", "#ff6b00", "#3965ef", "#13a765"];
 const consent = ["game", "start", "ids", "accept"];
 const params = new URLSearchParams(location.search);
-const portalMode = params.has("portal");
+// QR and team entry links carry an event. Bare and language-only URLs open sign-in.
+const portalMode = params.has("portal") || !params.has("event");
 const offline = location.protocol === "file:";
 const eventCode = params.get("event") || "open";
 const key = "3x3-registration-v2-" + eventCode;
@@ -110,6 +111,9 @@ const dateLabel = (iso) =>
 const price = (fee) => `<bdi class="price"><small>${t("currency")}</small> ${fee}</bdi>`;
 const icons = {
   cloud: '<path d="M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.6 9a4.6 4.6 0 0 1-.6 9"/><path d="m8 15 3 3 5-6"/>',
+  person: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4m10-4v4"/>',
   users:
     '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 4.7a3.5 3.5 0 0 1 0 6.6m2 3a5 5 0 0 1 4 5V20"/>',
@@ -173,9 +177,9 @@ function shell() {
   const ar = state.lang === "ar";
   document.documentElement.lang = state.lang;
   document.documentElement.dir = ar ? "rtl" : "ltr";
-  document.title = t("title") + " | " + formatOf() + " " + t("tournament");
+  document.title = t("title") + " | KD Court";
   $("top").innerHTML =
-    `<div class="brand">${eventLogo(eventData) || (formatOf() === "3X3" ? '<img src="assets/mark.svg" width="76" height="31" alt="3X3">' : `<strong>${formatOf()}</strong>`)}${t("tournament")}</div>
+    `<div class="brand">${eventLogo(eventData) || '<img src="assets/kd-court.png" width="48" height="48" alt="KD Court">'}${eventData?.logo ? formatOf() : ""}</div>
     <span id="status"></span><a id="portalLink" href="${portalMode ? entryUrl() : portalUrl()}">${t(portalMode ? "register" : "portal")}</a><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
   $("hero").innerHTML =
