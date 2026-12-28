@@ -72,6 +72,7 @@ function header(title) {
   root.hidden = false;
   $("portalLink").href = entryUrl();
   $("status").innerHTML = dashboard ? accountMenu() : "";
+  syncNoticeBell();
   document.title = t(title) + " · KD Court";
 }
 function loginPage(activate = false, recover = false) {
@@ -170,7 +171,7 @@ function dashboardTabs() {
   if (dashboard.role === "admin") return ["wall", "events", "teams", "games", "leaderboard", "staff"];
   return dashboard.team ? ["wall", "teamStats", "leaderboard", "cards"] : ["wall", "games"];
 }
-function paint() {
+function paint(focusNews) {
   if (!dashboard) return;
   const tabs = dashboardTabs();
   header(dashboard.role);
@@ -197,7 +198,10 @@ function paint() {
  }
  <div id="view">${activeGame ? sheetView() : { leaderboard: boardView, wall: wallView, events: eventView, teams: teamsView, staff: staffView, games: gamesView, teamStats: statsView, cards: () => playerCards(teamBy(dashboard.team)) }[tab]()}</div>`;
   if ($("playerBoard")) loadBoard();
-  if ($("newsList")) loadNews();
+  if ($("newsList")) {
+    if (focusNews) showNoticePost(focusNews);
+    else loadNews();
+  }
   if ($("qr")) drawQR().catch(showProblem);
   if ($("eventDirectory")) revealSelectedEvent();
   if (activeGame) tickClock();
@@ -446,6 +450,8 @@ document.addEventListener("click", (e) => {
   if (!action) return;
   locked(async () => {
     switch (action) {
+      case "notifications":
+        return openInbox();
       case "wallEvent":
       case "composePost":
       case "moreNews":

@@ -56,7 +56,8 @@ function newsAsset(file) {
     : `<a href="${url}" target="_blank" rel="noreferrer"><img src="${url}" loading="lazy" alt="${t("wallPhoto")}"></a>`;
 }
 function newsPost(post) {
-  return `<article class="news-card" data-post="${post.id}">
+  return `<article class="news-card${post.announcement ? " announcement-card" : ""}" data-post="${post.id}">
+    ${post.announcement ? `<div class="announcement-tag">${icon("announce")}${t("noticeAnnouncement")}</div>` : ""}
     <div class="news-author">
       <img alt="" src="${html(post.photo || "assets/kd-court.png")}">
       <div><strong><bdi>${html(post.name || t("admin"))}</bdi></strong><small>${newsTime(post.created)}</small></div>
@@ -91,7 +92,15 @@ async function loadNews(before) {
     showProblem(err);
   }
 }
+function newsReply(c) {
+  return `<div class="reply" data-comment="${c.id}"><div><strong><bdi>${html(c.name || t(c.role))}</bdi></strong>
+      <small>${newsTime(c.created)}</small><p dir="auto">${html(c.body)}</p></div>
+      ${c.removable ? `<button data-action="deleteComment" data-value="${c.id}" aria-label="${t("deleteComment")}">${icon("trash")}</button>` : ""}
+    </div>`;
+}
 function showComments(card, result, older = false) {
+  // Remove the focused older reply when the user refreshes or pages the thread.
+  card.querySelector(".discussion > .reply")?.remove();
   card.querySelector('[data-action="comments"] span').textContent = result.comments;
   const thread = card.querySelector(".thread");
   if (!older) thread.replaceChildren();
@@ -104,15 +113,7 @@ function showComments(card, result, older = false) {
   thread.insertAdjacentHTML(
     "afterbegin",
     more +
-      result.items
-        .map(
-          (c) =>
-            `<div class="reply"><div><strong><bdi>${html(c.name || t(c.role))}</bdi></strong>
-      <small>${newsTime(c.created)}</small><p dir="auto">${html(c.body)}</p></div>
-      ${c.removable ? `<button data-action="deleteComment" data-value="${c.id}" aria-label="${t("deleteComment")}">${icon("trash")}</button>` : ""}
-    </div>`,
-        )
-        .join(""),
+      result.items.map(newsReply).join(""),
   );
 }
 async function submitComment(f) {
@@ -168,6 +169,8 @@ function composeNews() {
   dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${t("composePost")}</h2>
     <button id="dismiss" aria-label="${t("close")}">${icon("close")}</button></div>
     <form id="admin-edit"><div class="modal-body">
+      <label class="announcement-choice"><input id="announcePost" type="checkbox">
+        <span>${t("makeAnnouncement")}<small>${t("announcementHelp")}</small></span></label>
       <div class="field"><label for="topic">${t("event")}</label>
       <select id="topic">${options([["", t("generalNews")], ...dashboard.events.map((e) => [e.code, e.title])], "")}</select></div>
       <div class="field"><label for="newsBody">${t("postText")}</label>
@@ -239,7 +242,10 @@ function composeNews() {
           }
         }
         status.textContent = t("publishing");
-        await api("publishPost", { body, event: $("topic").value, media: items.map((x) => x.path) });
+        await api("publishPost", {
+          body, event: $("topic").value, media: items.map((x) => x.path),
+          announcement: $("announcePost").checked,
+        });
         dialog.close();
         await loadNews();
         toast(t("published"));
