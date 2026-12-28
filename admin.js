@@ -17,7 +17,7 @@ function adminTop() {
  <div class="desk-user"><bdi>${html(dashboard.displayName || dashboard.login)}</bdi>${button("refresh", "refresh", "outline")}</div></div>`;
 }
 function adminNav(tabs) {
-  const symbols = ["trophy", "users", "ball", "card"];
+  const symbols = ["news", "trophy", "users", "ball", "card"];
   return `<nav class="tabs desk-nav">${tabs.map((k, i) => `<button data-action="tab" data-value="${k}" class="${k === tab ? "chosen" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${icon(symbols[i])}${t(k)}</button>`).join("")}</nav>`;
 }
 function eventStatus(e) {

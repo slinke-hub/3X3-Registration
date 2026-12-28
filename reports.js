@@ -77,10 +77,10 @@ async function saveCard(btn) {
     text(t(index === "0" ? "captain" : "sub"), 420, 327, 19, "#ffc94c", 800, 165);
   downloadFile(canvas.toDataURL("image/png"), p.id + ".png");
 }
-function reportCanvas() {
-  const { team, players, totals, games, record } = reportData(),
+function reportCanvas(players = reportData().players) {
+  const { team, totals, games, record } = reportData(),
     w = 540,
-    h = 352 + players.length * 134;
+    h = Math.max(560, 352 + players.length * 134);
   const { canvas, rect, text } = surface(w, h);
   text((team.format || "3X3") + "   /   " + t("report"), 24, 45, 18, "#FF852B", 850, 305);
   text(team.ref, 417, 45, 14, "#bccde5", 700, 176, true);
@@ -123,17 +123,66 @@ function reportCanvas() {
   );
   return canvas;
 }
-async function reportFile() {
-  await Promise.all([vendor("jspdf"), document.fonts.ready]);
-  const canvas = reportCanvas();
-  const pdf = new window.jspdf.jsPDF({ unit: "pt", format: [canvas.width / 2, canvas.height / 2] });
-  pdf.addImage(canvas.toDataURL("image/jpeg", 0.96), "JPEG", 0, 0, canvas.width / 2, canvas.height / 2);
-  return new File([pdf.output("blob")], dashboard.team + "-stats.pdf", { type: "application/pdf" });
+function rankingCanvas(team, players, individual, matches = []) {
+  const {canvas,rect,text} = surface(540, 896);
+  text(t("localRanking"),24,48,24,"#ff9347",850);
+  text(team.name,24,90,30);
+  text(team.title,24,122,18,"#c1d0e7");
+  text(t("rankRules"),24,160,17,"#48e4ae");
+  text(t("rankNote"),24,189,15,"#c1d0e7");
+  players.forEach((p,i) => {
+    const y = 210 + 128*i;
+    rect(16,y,508,116,"#1a263b",14);
+    text(p.rank ? t("place")+" #"+p.rank.place : t("unranked"),32,y+32,17,"#ffc25c",800,118);
+    text("#"+p.number+"   "+p.name,161,y+32,20,"white",800,340);
+    rankFields.forEach((key,j) => {
+      text(p.rank?.[key] ?? 0,70+100*j,y+73,24,statColors[j+1],820,90,true);
+      text(t(key),70+100*j,y+99,13,"#ced9eb",650,94,true);
+    });
+  });
+  if (individual) {
+    const player = players[0];
+    text(t("gamePoints"),24,372,21,"#58cff4");
+    matches.forEach((g,i) => {
+      const s = g.stats.find(s=>s.id===player.id);
+      const y=392+i*63;
+      rect(16,y,508,56,"#151e30",9);
+      text(matchup(g),30,y+23,16,"white",750,358);
+      text(tipDate(g)+"   ·   "+t(g.status),30,y+44,13,"#bbcbe4",650,356);
+      text(s.pts+" "+t("columns")[1],452,y+36,19,"#ff8534",800,110,true);
+    });
+    if (!matches.length) text(t("noGames"),24,424,18);
+  }
+  text(t("localOnly"),24,876,14,"#a6b7d4",650,360);
+  text(team.tag,458,876,15,"#ff9347",800,90,true);
+  return canvas;
 }
-async function shareReport(action) {
+async function reportFile(playerId = "") {
+  await Promise.all([vendor("jspdf"), document.fonts.ready]);
+  const {team, players} = reportData();
+  const ranked = rankedPlayers(players);
+  let pdf;
+  function add(canvas) {
+    const format = [canvas.width / 2, canvas.height / 2];
+    if (pdf) pdf.addPage(format,"portrait");
+    else pdf = new window.jspdf.jsPDF({unit:"pt",format});
+    pdf.addImage(canvas.toDataURL("image/jpeg",0.94),"JPEG",0,0,...format);
+  }
+  if (playerId) {
+    const player = ranked.find(p=>p.id===playerId);
+    const games = dashboard.games.filter(g=>g.status !== "scheduled" && g.stats.some(s=>s.id===playerId));
+    for (let i=0; i<Math.max(1,games.length); i+=7)
+      add(rankingCanvas(team,[player],true,games.slice(i,i+7)));
+  } else {
+    for (let i=0;i<players.length;i+=5) add(rankingCanvas(team,ranked.slice(i,i+5),false));
+    for (let i=0;i<players.length;i+=4) add(reportCanvas(players.slice(i,i+4)));
+  }
+  return new File([pdf.output("blob")], (playerId || dashboard.team) + "-stats.pdf", { type: "application/pdf" });
+}
+async function shareReport(action, playerId = "") {
   let file;
   try {
-    file = await reportFile();
+    file = await reportFile(playerId);
   } catch {
     await modal("pdfError", preview("file", t("report"), t("pdfRetry")));
     return;

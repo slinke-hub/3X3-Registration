@@ -119,6 +119,10 @@ const entryFee = (c = category()) => divisionFee(eventData, state.division) ?? c
 const feeAmount = (fee) => Number.isInteger(fee) ? String(fee) : Number(fee).toFixed(2);
 const price = (fee) => `<bdi class="price"><small>${t("currency")}</small> ${feeAmount(fee)}</bdi>`;
 const icons = {
+  news: '<path d="M4 4h14v14a2 2 0 0 0 4 0V8h-4M20 20H4a2 2 0 0 1-2-2V4Z"/><path d="M6 8h8m-8 4h8m-8 4h4"/>',
+  heart: '<path d="M12 21 3.7 12.4C-2 5.9 6.1-.7 12 5.5 17.9-.7 26 5.9 20.3 12.4Z"/>',
+  chat: '<path d="M20 15a4 4 0 0 1-4 4H9l-6 3 1-6a7 7 0 0 1-1-4V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5Z"/><path d="M8 10h8m-8 4h5"/>',
+  media: '<rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>',
   cloud: '<path d="M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.6 9a4.6 4.6 0 0 1-.6 9"/><path d="m8 15 3 3 5-6"/>',
   person: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
   lock: '<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>',

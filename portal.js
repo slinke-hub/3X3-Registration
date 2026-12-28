@@ -157,8 +157,8 @@ async function loadDashboard() {
   if (inviteEmail && !dashboard.staff?.some((s) => s.login === inviteEmail && s.pending && s.enabled)) {
     invitation = inviteEmail = "";
   }
-  if (dashboard.team) tab = "teamStats";
-  else if (!tab || tab === "teamStats") tab = dashboard.role === "admin" ? "events" : "games";
+  if (!dashboardTabs().includes(tab)) tab = "wall";
+  if (selection && !dashboard.games.some((g) => g.id === selection && g.status !== "scheduled")) selection = "";
   if (dashboard.role === "admin") {
     dashboard.events ??= [];
     if (!dashboard.events.some((e) => e.code === selectedEvent))
@@ -166,16 +166,15 @@ async function loadDashboard() {
   }
   paint();
 }
+function dashboardTabs() {
+  if (dashboard.role === "admin") return ["wall", "events", "teams", "games", "staff"];
+  return dashboard.team ? ["wall", "teamStats", "cards"] : ["wall", "games"];
+}
 function paint() {
   if (!dashboard) return;
-  const tabs =
-    dashboard.role === "admin"
-      ? ["events", "teams", "games", "staff"]
-      : dashboard.team
-        ? ["teamStats", "cards"]
-        : ["games"];
+  const tabs = dashboardTabs();
   header(dashboard.role);
-  const showEvents = dashboard.events?.length && tab !== "staff" && tab !== "events" && !activeGame;
+  const showEvents = dashboard.events?.length && ["teams", "games"].includes(tab) && !activeGame;
   const adminDesk = dashboard.role === "admin" && !activeGame;
   root.innerHTML = `${
     adminDesk
@@ -184,7 +183,7 @@ function paint() {
  <h2>${html(dashboard.team ? teamBy(dashboard.team).name : dashboard.displayName || dashboard.login)}</h2></div>
  ${activeGame ? button("back", "back") : button("refresh", "refresh", "link")}</div>`
   }
- ${activeGame ? "" : adminDesk ? adminNav(tabs) : `<nav class="tabs">${tabs.map((k) => button("tab", k, k === tab ? "chosen" : "", k)).join("")}</nav>`}
+ ${activeGame ? "" : adminDesk ? adminNav(tabs) : `<nav class="tabs member-nav">${tabs.map((k) => button("tab", k === "teamStats" ? "statsTab" : k, k === tab ? "chosen" : "", k)).join("")}</nav>`}
  <div class="error" id="problem" role="alert"></div>
  ${
    showEvents
@@ -196,7 +195,8 @@ function paint() {
        )
      : ""
  }
- <div id="view">${activeGame ? sheetView() : { events: eventView, teams: teamsView, staff: staffView, games: gamesView, teamStats: statsView, cards: () => playerCards(teamBy(dashboard.team)) }[tab]()}</div>`;
+ <div id="view">${activeGame ? sheetView() : { wall: wallView, events: eventView, teams: teamsView, staff: staffView, games: gamesView, teamStats: statsView, cards: () => playerCards(teamBy(dashboard.team)) }[tab]()}</div>`;
+  if ($("newsList")) loadNews();
   if ($("qr")) drawQR().catch(showProblem);
   if ($("eventDirectory")) revealSelectedEvent();
   if (activeGame) tickClock();
@@ -368,8 +368,9 @@ function setInvite(secret, email) {
 root.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target,
-    op = f.dataset.task,
-    p = Object.fromEntries(new FormData(f));
+    op = f.dataset.task;
+  if (op === "comment") return locked(() => submitComment(f));
+  const p = Object.fromEntries(new FormData(f));
   locked(async () => {
     if (op === "requestReset" || op === "invite") p.lang = state.lang;
     if (op === "activate" || op === "recover" || op === "resetByEmail") {
@@ -444,6 +445,15 @@ document.addEventListener("click", (e) => {
   if (!action) return;
   locked(async () => {
     switch (action) {
+      case "wallEvent":
+      case "composePost":
+      case "moreNews":
+      case "likePost":
+      case "comments":
+      case "olderComments":
+      case "deleteComment":
+      case "deletePost":
+        return newsAction(action, btn);
       case "visibility": {
         const show = $("password").type === "password";
         $("password").type = show ? "text" : "password";
@@ -612,7 +622,7 @@ document.addEventListener("click", (e) => {
         break;
       case "download":
       case "share":
-        await shareReport(action);
+        await shareReport(action, v);
         break;
     }
   });
@@ -825,7 +835,7 @@ document.addEventListener("click", (event) => {
     rows = [];
     selection = invitation = inviteEmail = userFilter = teamSearch = eventSearch = "";
     roleFilter = "all";
-    tab = dashboard.team ? "teamStats" : dashboard.role === "admin" ? "events" : "games";
+    tab = "wall";
     history.replaceState(null, "", link.href);
     paint();
     window.scrollTo(0, 0);
@@ -932,6 +942,22 @@ const statColors = ["#c5cfe2", "#ff8534", "#58cff4", "#46e4ac", "#c199ff", "#e8b
 function tiles(s) {
   return `<div class="tiles">${metricKeys.map((k, i) => `<div style="--ink:${statColors[i]}" title="${t("longColumns")[i]}"><b>${s[k]}</b><small>${t("columns")[i]}</small></div>`).join("")}</div>`;
 }
+function rankedPlayers(players) {
+  return players.map(p => ({...p, rank:dashboard.ranking?.[p.id]}))
+    .sort((a,b) => (a.rank?.place ?? Infinity) - (b.rank?.place ?? Infinity) || a.number - b.number);
+}
+const rankFields = ["points","scored","played","average","best"];
+function rankingView(players) {
+  return `<section class="rank-list">
+    <h3>${icon("trophy")} ${t("localRanking")}</h3>
+    <small>${t("rankHelp")} ${t("localOnly")}</small>
+    ${rankedPlayers(players).map(p => `<article class="block">
+      <div class="rank-heading"><strong><bdi class="rank-badge">${p.rank ? "#"+p.rank.place : t("unranked")}</bdi>
+        <bdi>${html(p.name)}</bdi></strong>${button("share","sharePlayer","link",p.id)}</div>
+      <div class="tiles">${rankFields.map((key,i) => `<div style="--ink:${statColors[i+1]}"><b>${p.rank?.[key] ?? 0}</b><small>${t(key)}</small></div>`).join("")}</div>
+    </article>`).join("")}
+    </section>`;
+}
 function statsView() {
   const { team, players, totals, record } = reportData();
   vendor("jspdf").catch(showProblem);
@@ -940,6 +966,8 @@ function statsView() {
  <div><small>${t("record")}</small><bdi class="score-line" dir="ltr">${record}</bdi></div></div>
  <div class="block"><h3>${t("teamTotals")} · <bdi>${html(team.tag)}</bdi></h3>${tiles(totals)}</div>
  <div class="tools">${button("share", "share", "primary")}${button("download", "download")}</div><p class="note">${t("shareHelp")}</p>
+ ${rankingView(players)}
+ <h3>${selection ? html(matchup(list.find(g => g.id === selection))) : t("allGames")}</h3>
  ${players.map((p) => `<div class="block"><h3>#${p.number} · <bdi>${html(p.name)}</bdi> <small>${t("positions")[p.position]}</small></h3>${tiles(p.stats)}</div>`).join("")}
  <h3>${t("games")}</h3>${dashboard.games.map((g) => `<div class="block"><strong>${html(matchup(g))}</strong><small>${tipDate(g)} · ${html(g.venue)} · ${t(g.status)}</small><bdi class="score-line">${g.homeScore} – ${g.awayScore}</bdi></div>`).join("") || empty("noGames")}`;
 }
