@@ -28,18 +28,21 @@ function boardRow(player) {
       <span class="board-wide">${r?.best ?? 0}</span>
       ${icon("next")}
     </summary>
-    <div class="board-stats">
+  </details>`;
+}
+
+function boardDetails(r) {
+  return `<div class="board-stats">
       <small>${t("played")} ${r?.played ?? 0} · ${t("average")} ${r?.average ?? 0} · ${t("best")} ${r?.best ?? 0}</small>
       ${tiles(r?.stats ?? zero())}
-    </div>
-  </details>`;
+    </div>`;
 }
 
 async function loadBoard() {
   const host = $("playerBoard");
   const event = dashboard.team ? teamBy(dashboard.team).event : selectedEvent;
   try {
-    const board = await api("leaderboard", { event });
+    const board = await viewData("leaderboard", event);
     if (!host.isConnected) return;
     host.removeAttribute("aria-busy");
     host.innerHTML = `<div class="board-banner">
@@ -90,7 +93,18 @@ async function loadBoard() {
       $("boardMissing").hidden = rows.some((row) => !row.hidden);
       updateExpand();
     };
-    host.addEventListener("toggle", updateExpand, true);
+    // Build the detailed tiles only for opened players. Batch expand-all updates.
+    let frame;
+    rows.forEach((row, i) => {
+      row.ontoggle = () => {
+        if (row.open && row.childElementCount === 1)
+          row.insertAdjacentHTML("beforeend", boardDetails(board.players[i].result));
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = null;
+          if (host.isConnected) updateExpand();
+        });
+      };
+    });
     expand.onclick = () => {
       const filtered = visible();
       const open = !filtered.every((row) => row.open);

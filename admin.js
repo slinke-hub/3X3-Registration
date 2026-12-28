@@ -281,7 +281,7 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
       let result;
       try {
         if (op === "editUser") payload.lang = state.lang;
-        result = await api(op, payload);
+        result = await dashboardRequest(op, payload);
       } catch (e) {
         if (e.message === "signIn") {
           dialog.close();
@@ -301,7 +301,7 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
         teamSearch = "";
       }
       if (result.setupEmail || result.invite) setInvite(result.invite, result.setupEmail || result.ref || payload.email);
-      await loadDashboard();
+      await loadDashboard(result.dashboard);
       toast(t(deletedMessage || "updated"));
       if (result.invite && result.ref) showSetupLink(result.ref);
       else if (result.setupEmail || result.invite) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });

@@ -59,7 +59,7 @@ function newsPost(post) {
   return `<article class="news-card${post.announcement ? " announcement-card" : ""}" data-post="${post.id}">
     ${post.announcement ? `<div class="announcement-tag">${icon("announce")}${t("noticeAnnouncement")}</div>` : ""}
     <div class="news-author">
-      <img alt="" src="${html(post.photo || "assets/kd-court.png")}">
+      <img alt="" src="${html(post.photo || "assets/kd-icon.png")}">
       <div><strong><bdi>${html(post.name || t("admin"))}</bdi></strong><small>${newsTime(post.created)}</small></div>
       ${dashboard.role === "admin" ? `<button data-action="deletePost" aria-label="${t("deletePost")}">${icon("trash")}</button>` : ""}
     </div>
@@ -79,7 +79,7 @@ function newsPost(post) {
 async function loadNews(before) {
   const list = $("newsList");
   try {
-    const { posts } = await api("wall", { before });
+    const { posts } = await (before ? api("wall", { before }) : viewData("wall"));
     if (!list.isConnected) return;
     if (!before) list.innerHTML = posts.length ? "" : empty("noNews");
     list.querySelector('[data-action="moreNews"]')?.remove();

@@ -200,11 +200,11 @@ function openProfile(target = null) {
         error.textContent = "";
         setWorking(true);
         try {
-          const result = await api(op, { ...data, userId: p.userId, revision: p.revision });
+          const result = await dashboardRequest(op, { ...data, userId: p.userId, revision: p.revision });
           form.reset();
           if (result.code) showCode(result.code);
           else dialog.close();
-          await loadDashboard();
+          await loadDashboard(result.dashboard);
           if (!result.code) toast(t(op === "changePassword" ? "passwordChanged" : "updated"));
         } catch (e) {
           if (!form.isConnected || !dialog.open || e.message === "signIn") {

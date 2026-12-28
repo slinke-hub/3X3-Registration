@@ -91,6 +91,8 @@ Deno.serve(async (request) => {
       return Response.json({ error: "network" });
     }
     if (!data.error && ["wall", "prepareMedia", "deletePost"].includes(op)) await wallMedia(data);
+    const feed = data.dashboard?.feed ?? data.feed;
+    if (feed?.posts) await wallMedia(feed);
     return Response.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: "network" });

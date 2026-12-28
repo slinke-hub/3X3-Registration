@@ -27,7 +27,31 @@ async function api(op, p = {}) {
   });
   const data = await res.json();
   if (!res.ok || data.error) throw Error(data.error || "network");
+  if (["publishPost", "deletePost", "likePost", "addComment", "deleteComment"].includes(op))
+    recentViews.delete("wall");
   return data;
+}
+function dashboardRequest(op, p = {}) {
+  return api(op, { ...p, withDashboard: true, withNews: !tab || tab === "wall" });
+}
+
+// Short-lived, in-memory only. Sharing an in-flight read also handles rapid tab switching.
+const recentViews = new Map();
+function rememberView(op, event, value) {
+  const entry = { event, until: Date.now() + 30000, value };
+  recentViews.set(op, entry);
+  return entry;
+}
+async function viewData(op, event) {
+  const entry = recentViews.get(op);
+  if (entry && entry.event === event && entry.until > Date.now()) return entry.value;
+  const next = rememberView(op, event, api(op, { event }));
+  try {
+    return await next.value;
+  } catch (err) {
+    if (recentViews.get(op) === next) recentViews.delete(op);
+    throw err;
+  }
 }
 function passwordFields() {
   return `<div class="fields credentials">${inputField("password", "newPassword", "password", 'autocomplete="new-password" minlength="10"')}${inputField("repeat", "repeat", "password", 'autocomplete="new-password" minlength="10"')}</div><small>${t("passwordRule")}</small>`;
@@ -87,6 +111,7 @@ function loginPage(activate = false, recover = false) {
   selection = "";
   rows = [];
   dashboard = null;
+  recentViews.clear();
   tab = "";
   activeGame = null;
   dirty = false;
@@ -153,8 +178,13 @@ async function openPortal() {
     if (e.message !== "signIn") showProblem(e);
   }
 }
-async function loadDashboard() {
-  dashboard = await api("dashboard");
+async function loadDashboard(snapshot) {
+  dashboard = snapshot || await dashboardRequest("dashboard");
+  recentViews.clear();
+  if (dashboard.feed) {
+    rememberView("wall", undefined, dashboard.feed);
+    delete dashboard.feed;
+  }
   if (inviteEmail && !dashboard.staff?.some((s) => s.login === inviteEmail && s.pending && s.enabled)) {
     invitation = inviteEmail = "";
   }
@@ -388,8 +418,8 @@ root.addEventListener("submit", (e) => {
     if (op === "invite" && p.role === "admin" && !(await confirmAdmin(p.login))) return;
     if (op === "schedule") p.tip = new Date(p.tip).toISOString();
     const result = op === "activate" && temporaryLogin
-      ? await api("login", { ...temporaryLogin, newPassword: p.password })
-      : await api(op, p);
+      ? await dashboardRequest("login", { ...temporaryLogin, newPassword: p.password })
+      : op === "requestReset" ? await api(op, p) : await dashboardRequest(op, p);
     if (op === "login" && result.changeRequired) {
       temporaryLogin = { login: p.login, password: p.password };
       f.reset();
@@ -413,7 +443,7 @@ root.addEventListener("submit", (e) => {
       roleFilter = "all";
     }
     if (op === "activate" || op === "login" || op === "recover") f.reset();
-    await loadDashboard();
+    await loadDashboard(result.dashboard);
     if (result.setupEmail) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
     if (result.id) openGame(result.id);
   });
@@ -562,7 +592,7 @@ document.addEventListener("click", (e) => {
         break;
       case "toggleEvent":
         const event = dashboard.events.find((e) => e.code === v);
-        await api("editEvent", {
+        const edited = await dashboardRequest("editEvent", {
           event: v,
           revision: event.revision,
           title: event.title,
@@ -570,12 +600,12 @@ document.addEventListener("click", (e) => {
           eventDate: event.event_date,
           active: !event.active,
         });
-        await loadDashboard();
+        await loadDashboard(edited.dashboard);
         root.querySelector('[data-action="toggleEvent"]')?.focus({ preventScroll: true });
         break;
       case "toggleStaff":
         const user = dashboard.staff.find((s) => s.login === v);
-        await api("editUser", {
+        const changed = await dashboardRequest("editUser", {
           userId: user.userId,
           revision: user.revision,
           displayName: user.displayName,
@@ -584,26 +614,26 @@ document.addEventListener("click", (e) => {
           role: user.role,
           enabled: !user.enabled,
         });
-        await loadDashboard();
+        await loadDashboard(changed.dashboard);
         break;
       case "renew": {
         const account = dashboard.staff.find((s) => s.login === v);
         if (account.team) {
-          const updated = await api("editTeam", {
+          const updated = await dashboardRequest("editTeam", {
             ref: account.team,
             revision: account.revision,
             renewOnly: true,
           });
           setInvite(updated.invite, account.team);
-          await loadDashboard();
+          await loadDashboard(updated.dashboard);
           showSetupLink(account.team);
           break;
         }
-        const sent = await api("invite", {
+        const sent = await dashboardRequest("invite", {
           login: v, role: account.role, lang: state.lang, userId: account.userId, revision: account.revision,
         });
         setInvite(sent.invite, sent.setupEmail || v);
-        await loadDashboard();
+        await loadDashboard(sent.dashboard);
         root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
         break;
       }
@@ -844,9 +874,9 @@ document.addEventListener("click", (event) => {
     roleFilter = "all";
     tab = "wall";
     history.replaceState(null, "", link.href);
-    paint();
+    if (recentViews.get("wall")?.until > Date.now()) paint();
+    else await loadDashboard();
     window.scrollTo(0, 0);
-    await loadDashboard();
   });
 });
 async function saveSheet(action) {
@@ -855,6 +885,7 @@ async function saveSheet(action) {
   $("match").inert = true;
   try {
     dashboard = await api(action, { id, revision, stats: rows });
+    recentViews.clear();
     try {
       sessionStorage.removeItem("draft-" + dashboard.login + id);
     } catch {}
@@ -868,14 +899,19 @@ function tickClock() {
   if (!$("timer") || !activeGame) return;
   const c = activeGame.clock;
   const sec = Math.ceil(Math.max(0, c.remaining - (c.running ? performance.now() - clockStamp : 0)) / 1000);
-  $("timer").textContent = [Math.floor(sec / 60), sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  const timer = $("timer");
+  const time = [Math.floor(sec / 60), sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  const control = !sec ? "expiredClock" : c.running ? "pause" : "play";
+  if (timer.textContent === time && timer.dataset.control === control) return;
+  timer.textContent = time;
   $("timer").classList.toggle("ended", sec === 0);
-  if ($("clockToggle")) {
-    $("clockToggle").textContent = t(!sec ? "expiredClock" : c.running ? "pause" : "play");
+  if ($("clockToggle") && timer.dataset.control !== control) {
+    $("clockToggle").textContent = t(control);
     $("clockToggle").dataset.value = c.running ? "pause" : "play";
     $("clockToggle").disabled = !sec;
     $("minutes").disabled = !!sec && c.running;
   }
+  timer.dataset.control = control;
 }
 async function confirmClockReset() {
   const field = $("minutes");

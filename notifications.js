@@ -21,29 +21,41 @@ function updateBell(summary) {
   bell.setAttribute("aria-label", bell.title);
 }
 async function checkNotices() {
-  const bell = $("noticeBell");
-  if (!bell || document.hidden || offline || dialog.open) return;
+  if (!$("noticeBell") || document.hidden || offline || dialog.open) return;
   const request = ++noticeRequest;
   try {
     const data = await api("noticeCount");
-    if (!bell.isConnected || request !== noticeRequest) return;
-    if (noticeSummary && data.unread > noticeSummary.unread && data.latest !== noticeSummary.latest)
+    if (!$("noticeBell") || request !== noticeRequest) return;
+    if (noticeSummary && data.unread > noticeSummary.unread && data.latest !== noticeSummary.latest) {
+      recentViews.clear();
       toast(t("newNotices"));
+    }
     updateBell(data);
   } catch {
     // Background refresh must never interrupt a form or sign out a scorekeeper.
   }
 }
 function syncNoticeBell() {
-  clearInterval(noticeTimer);
-  if (noticeOwner !== dashboard?.profile?.userId) noticeSummary = null;
+  if (!dashboard || activeGame || noticeOwner !== dashboard.profile?.userId) {
+    clearInterval(noticeTimer);
+    noticeTimer = null;
+    ++noticeRequest;
+    noticeSummary = null;
+  }
   noticeOwner = dashboard?.profile?.userId;
   if (!dashboard || activeGame) return;
   $("status").insertAdjacentHTML("afterbegin", `<button type="button" id="noticeBell" data-action="notifications"
     aria-haspopup="dialog">${icon("bell")}<span aria-hidden="true" hidden></span></button>`);
+  if (dashboard.noticeCount) {
+    ++noticeRequest;
+    noticeSummary = dashboard.noticeCount;
+    delete dashboard.noticeCount;
+  }
   updateBell(noticeSummary);
-  checkNotices();
-  noticeTimer = setInterval(checkNotices, 45000);
+  if (!noticeTimer) {
+    if (!noticeSummary) checkNotices();
+    noticeTimer = setInterval(checkNotices, 45000);
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) checkNotices();
@@ -161,11 +173,13 @@ function showUpdate(n) {
 
 async function fetchNoticePost(n) {
   // Use the wall's cursor so older posts still get freshly signed media URLs.
-  const { posts } = await api("wall", { before: n.post + 1 });
-  if (posts[0]?.id !== n.post) throw Error("conflict");
-  const news = { post: posts[0], comment: n.comment };
+  const [feed, thread] = await Promise.all([
+    api("wall", { before: n.post + 1 }),
+    n.comment ? api("comments", { post: n.post }) : null,
+  ]);
+  if (feed.posts[0]?.id !== n.post) throw Error("conflict");
+  const news = { post: feed.posts[0], comment: n.comment, thread };
   if (n.comment) {
-    news.thread = await api("comments", { post: n.post });
     if (!news.thread.items.some(c => c.id === n.comment)) {
       const earlier = await api("comments", { post: n.post, before: n.comment + 1 });
       news.earlier = earlier.items.find(c => c.id === n.comment);

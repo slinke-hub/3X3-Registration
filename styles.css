@@ -254,6 +254,9 @@ header {
 main {
   padding-block: 14px 36px;
 }
+#hero:empty {
+  display: none;
+}
 #hero {
   position: relative;
   isolation: isolate;

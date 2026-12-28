@@ -212,10 +212,11 @@ function shell() {
   signInLogo.setAttribute("aria-label", homeLabel);
   $("top").innerHTML =
     `<a class="brand" href="${home}" aria-label="${homeLabel}">
-      ${eventLogo(eventData) || '<img src="assets/kd-court.png" width="72" height="72" alt="">'}${eventData?.logo ? `<span>${formatOf()}</span>` : ""}
+      ${eventLogo(eventData) || '<img src="assets/kd-icon.png" width="72" height="72" alt="">'}${eventData?.logo ? `<span>${formatOf()}</span>` : ""}
     </a>
     <span id="status"></span><a id="portalLink" href="${portalMode ? entryUrl() : portalUrl()}">${t(portalMode ? "register" : "portal")}</a><button type="button" id="language" dir="ltr" aria-label="${t("language")} · ${t(ar ? "english" : "arabic")}">
       <span class="${ar ? "" : "on"}" lang="en">${t("english")}</span><span lang="ar" class="${ar ? "on" : ""}">${t("arabic")}</span></button>`;
+  if (portalMode) return;
   $("hero").innerHTML =
     `<div class="eyebrow"><i></i>${t("basketball", { format: formatOf() })}</div><h1>${t("title")}</h1>
     <div class="meta">${eventMeta()}</div><div id="event-info">${eventData ? eventInfo(eventData, state.division) : ""}</div>`;
