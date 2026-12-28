@@ -606,7 +606,6 @@ phrase("passwordChanged", "Password changed", "تم تغيير كلمة المر
 phrase("resetPassword", "Reset password", "إعادة تعيين كلمة المرور");
 phrase("forgot", "Forgot password?", "نسيت كلمة المرور؟");
 phrase("backToLogin", "Back to sign in", "العودة إلى تسجيل الدخول");
-phrase("recovery", "Recovery", "الاسترداد");
 phrase(
   "recoverHelp",
   "Enter your saved recovery code. If you don’t have one, ask a tournament admin for a temporary code.",
@@ -617,22 +616,6 @@ phrase(
   "invalidCode",
   "Check the login and recovery code. The code may have expired or already been used.",
   "تحقق من بيانات الدخول ورمز الاسترداد. قد يكون الرمز منتهي الصلاحية أو مستخدمًا.",
-);
-phrase(
-  "backupHelp",
-  "Generate a private code now so you can reset your password if you forget it. Enter your current password to continue.",
-  "أنشئ رمزًا خاصًا الآن لتتمكن من إعادة تعيين كلمة المرور إذا نسيتها. أدخل كلمة المرور الحالية للمتابعة.",
-);
-phrase(
-  "backupExists",
-  "You have a recovery code. Creating a new one cancels the old one.",
-  "لديك رمز استرداد. إنشاء رمز جديد يلغي الرمز السابق.",
-);
-phrase("makeBackup", "Generate code", "إنشاء رمز");
-phrase(
-  "keepCode",
-  "Save this one-time code in a safe place. It won’t be shown again. Use it with Forgot password at sign-in.",
-  "احفظ هذا الرمز للاستخدام مرة واحدة في مكان آمن. لن يظهر مجددًا. استخدمه عبر خيار نسيت كلمة المرور عند الدخول.",
 );
 phrase("resetCode", "Reset code", "رمز إعادة التعيين");
 phrase(

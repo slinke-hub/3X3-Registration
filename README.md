@@ -66,7 +66,6 @@ From the dashboard, select your avatar or **My profile**. The profile menu is av
 
 - **Personal info** lets you change your name, email, phone, city and profile photo. The browser crops a JPG, PNG or WebP file up to 12 MB to a small square JPEG. Your photo and personal city are visible only to you. A captain's name and contact details also update the registered team. Changing captains clears the previous captain's private profile.
 - **Password** requires your current password. A password change signs out other devices and invalidates earlier recovery codes. Editing your email through My profile also requires your current password and signs out other devices.
-- **Recovery** generates a single-use backup code. Save it privately before you need it, especially if you are the only admin. Replacing it invalidates your old backup code. Changing roles or disabling an account also clears recovery codes.
 - At sign-in, choose **Forgot password?** and enter the registered email or team reference. A paired sender delivers a single-use link valid for 30 minutes from the request. The password changes only after the new password is submitted. **Use a recovery code** remains available if email is unavailable.
 - If a user has no backup code, another admin can verify their identity and select **Users → Reset code**. The admin enters their own password and privately delivers the temporary code. It expires in 30 minutes and leaves the current password valid until used.
 

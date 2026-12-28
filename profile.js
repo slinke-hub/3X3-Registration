@@ -99,24 +99,20 @@ function personalFields(p) {
 function currentPassword() {
   return inputField("currentPassword", "currentPassword", "password", 'autocomplete="current-password"');
 }
-function securityFields(op, target) {
-  if (op === "changePassword")
-    return `${currentPassword()}${passwordFields()}<small>${t("passwordHelp")}</small>`;
-  if (op === "issueReset")
+function securityFields(target) {
+  if (target)
     return `<div class="reset-target"><strong>${html(target.displayName || target.email)}</strong>
  <bdi>${html(target.team || target.login)}</bdi></div><p>${t("issueHelp")}</p>${currentPassword()}`;
-  return `<h3>${t("recoveryCode")}</h3><p>${t("backupHelp")}</p>
- ${dashboard.profile.hasBackup ? `<small class="backup-active">${t("backupExists")}</small>` : ""}${currentPassword()}`;
+  return `${currentPassword()}${passwordFields()}<small>${t("passwordHelp")}</small>`;
 }
 function openProfile(target = null) {
   const p = dashboard.profile;
   let photo = p.photo;
   const draft = { ...p };
-  const actions = { saveProfile: "personal", changePassword: "password", backupCode: "recovery" };
+  const actions = { saveProfile: "personal", changePassword: "password" };
   const submit = {
     saveProfile: "saveChanges",
     changePassword: "changePassword",
-    backupCode: "makeBackup",
     issueReset: "resetCode",
   };
   dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${t(target ? "resetCode" : "profile")}</h2>
@@ -135,7 +131,7 @@ function openProfile(target = null) {
             )
             .join("")}</nav>`
     }
-  <form id="profileForm"><div class="modal-body">${op === "saveProfile" ? personalFields({ ...draft, photo }) : securityFields(op, target)}</div>
+  <form id="profileForm"><div class="modal-body">${op === "saveProfile" ? personalFields({ ...draft, photo }) : securityFields(target)}</div>
    <div id="profileError" role="alert" class="error"></div>
    <div class="actions"><button type="button" class="outline" id="cancel">${t("cancel")}</button>${submitButton(submit[op])}</div></form>`;
     const form = $("profileForm"),
@@ -206,7 +202,7 @@ function openProfile(target = null) {
         try {
           const result = await api(op, { ...data, userId: p.userId, revision: p.revision });
           form.reset();
-          if (result.code) showCode(result.code, !!target);
+          if (result.code) showCode(result.code);
           else dialog.close();
           await loadDashboard();
           if (!result.code) toast(t(op === "changePassword" ? "passwordChanged" : "updated"));
@@ -222,10 +218,10 @@ function openProfile(target = null) {
       });
     };
   }
-  function showCode(code, assisted) {
+  function showCode(code) {
     const grouped = code.match(/.{4}/g).join("-");
-    settings.innerHTML = `<div class="modal-body code-result"><h3>${t(assisted ? "resetCode" : "recoveryCode")}</h3>
-   <p>${t(assisted ? "giveCode" : "keepCode")}</p><code dir="ltr">${html(grouped)}</code>
+    settings.innerHTML = `<div class="modal-body code-result"><h3>${t("resetCode")}</h3>
+   <p>${t("giveCode")}</p><code dir="ltr">${html(grouped)}</code>
    <div class="actions"><span role="status" id="copiedCode"></span>
    <button type="button" class="primary" id="copyCode">${icon("copy")}${t("copyCode")}</button></div></div>`;
     $("copyCode").onclick = async () => {
