@@ -1975,3 +1975,15 @@ body.auth-page {
   .open-events,
   .registration-switches { grid-template-columns: minmax(0, 1fr); }
 }
+
+.tournament-actions,
+.empty-tournaments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+@media (max-width: 540px) {
+  .tournament-actions button, .empty-tournaments button { flex: 1 1 165px; }
+}

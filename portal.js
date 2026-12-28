@@ -140,12 +140,16 @@ async function openPortal() {
     history.replaceState(null, "", location.pathname + location.search);
     return loginPage(true);
   }
-  loginPage();
-  if (offline) return;
+  if (offline) return loginPage();
+  // A registration link can lead back here with a valid HttpOnly session.
+  $("hero").hidden = $("panel").hidden = true;
+  root.hidden = false;
+  root.innerHTML = `<p class="empty" role="status" dir="auto">${t("checkingSession")}</p>`;
   try {
     await loadDashboard();
   } catch (e) {
-    if (e.message !== "signIn" && !dashboard && !busy) showProblem(e);
+    if (!dashboard) loginPage();
+    if (e.message !== "signIn") showProblem(e);
   }
 }
 async function loadDashboard() {
@@ -155,8 +159,11 @@ async function loadDashboard() {
   }
   if (dashboard.team) tab = "teamStats";
   else if (!tab || tab === "teamStats") tab = dashboard.role === "admin" ? "events" : "games";
-  if (dashboard.events && !dashboard.events.some((e) => e.code === selectedEvent))
-    selectedEvent = dashboard.events[0].code;
+  if (dashboard.role === "admin") {
+    dashboard.events ??= [];
+    if (!dashboard.events.some((e) => e.code === selectedEvent))
+      selectedEvent = dashboard.events[0]?.code || "";
+  }
   paint();
 }
 function paint() {
@@ -168,7 +175,7 @@ function paint() {
         ? ["teamStats", "cards"]
         : ["games"];
   header(dashboard.role);
-  const showEvents = dashboard.events && tab !== "staff" && tab !== "events" && !activeGame;
+  const showEvents = dashboard.events?.length && tab !== "staff" && tab !== "events" && !activeGame;
   const adminDesk = dashboard.role === "admin" && !activeGame;
   root.innerHTML = `${
     adminDesk
@@ -489,12 +496,16 @@ document.addEventListener("click", (e) => {
       case "newEvent":
         tournamentEditor();
         break;
+      case "duplicateEvent":
+        tournamentEditor(dashboard.events.find((e) => e.code === v), "", true);
+        break;
       case "selectEvent":
         selectedEvent = v;
         teamSearch = "";
         paint();
         $("focusEvent").scrollIntoView({ block: "nearest" });
         break;
+      case "deleteEvent":
       case "deleteGame":
       case "deleteTeam":
         confirmDeletion(action, v);
@@ -802,12 +813,23 @@ function confirmDiscard() {
 // Browser exits cannot show app UI. markDirty stores a per-tab draft for reloads.
 document.addEventListener("click", (event) => {
   const link = event.target.closest("#portalLink, .brand");
-  if (!link || !dirty || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const home = dashboard && link.matches(".brand");
+  if (!home && !dirty) return;
   event.preventDefault();
   locked(async () => {
-    if (!(await confirmDiscard())) return;
+    if (dirty && !(await confirmDiscard())) return;
     discardSheet();
-    location.assign(link.href);
+    if (!home) return location.assign(link.href);
+    activeGame = null;
+    rows = [];
+    selection = invitation = inviteEmail = userFilter = teamSearch = eventSearch = "";
+    roleFilter = "all";
+    tab = dashboard.team ? "teamStats" : dashboard.role === "admin" ? "events" : "games";
+    history.replaceState(null, "", link.href);
+    paint();
+    window.scrollTo(0, 0);
+    await loadDashboard();
   });
 });
 async function saveSheet(action) {

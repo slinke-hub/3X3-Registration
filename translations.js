@@ -768,3 +768,20 @@ phrase("deleteGameWarning",
 phrase("deletePracticeWarning",
   "Both teams are mock teams. Deleting this test game stops its clock and permanently removes the scoresheet, including any saved player stats. Both teams will remain registered.",
   "الفريقان تجريبيان. سيؤدي حذف المباراة إلى إيقاف الساعة وحذف ورقة المباراة وإحصائيات اللاعبين المحفوظة نهائيًا. سيبقى الفريقان مسجّلين.");
+
+phrase("checkingSession", "Opening KD Court…", "جارٍ فتح KD Court…");
+phrase("noTournaments", "No tournaments yet", "لا توجد بطولات بعد");
+phrase("duplicateEvent", "Duplicate tournament", "نسخ البطولة");
+phrase("copyPrefix", "Copy of ", "نسخة من ");
+phrase("duplicateHint",
+  "This copy gets a new QR code. Dates, teams and games are left out. Registration starts off until you turn it on.",
+  "تحصل النسخة على رمز QR جديد دون نقل التواريخ أو الفرق أو المباريات. يبقى التسجيل مغلقًا حتى تفعّله.");
+phrase("deleteEvent", "Delete tournament", "حذف البطولة");
+phrase("eventDeleted", "Tournament deleted", "تم حذف البطولة");
+phrase("deleteEventWarning",
+  "This permanently deletes the tournament. Its registration link and QR code will stop working.",
+  "ستُحذف البطولة نهائيًا وسيتوقف رابط التسجيل ورمز QR عن العمل.");
+phrase("eventHasTeams",
+  "This tournament has registered teams. Remove their games and teams first, or switch registration off to keep the results.",
+  "تضم هذه البطولة فرقًا مسجّلة. احذف المباريات ثم الفرق أولًا، أو أوقف التسجيل للاحتفاظ بالنتائج.");
+phrase("reviewTeams", "Review teams", "مراجعة الفرق");

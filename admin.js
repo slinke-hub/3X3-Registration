@@ -52,6 +52,8 @@ function revealSelectedEvent() {
 }
 function eventView() {
   const e = dashboard.events.find((x) => x.code === selectedEvent);
+  if (!e) return `<div class="block empty-tournaments">
+    <h3>${t("noTournaments")}</h3>${button("newEvent", "newTournament", "primary")}</div>`;
   const info = eventInfo(e);
   const url = location.origin + "/?event=" + encodeURIComponent(e.code);
   const teams = eventTeams(),
@@ -90,6 +92,10 @@ function eventView() {
  <div>${button("qr", "downloadQR", "link")}${button("link", "link", "link", url)}</div></div>
  </div>
  <div class="metrics">${metrics.map(([k, n, dest]) => `<button type="button" data-action="tab" data-value="${dest}"><span>${t(k)}</span><strong>${n}</strong></button>`).join("")}</div>
+ <div class="tournament-actions">
+ ${button("duplicateEvent", "duplicateEvent", "outline", e.code)}
+ ${deleteButton("deleteEvent", e.code, e.title)}
+ </div>
  <div class="activity">
  <div><div class="tools"><h3>${t("recentTeams")}</h3>${button("tab", "viewAll", "link", "teams")}</div>
  ${
@@ -194,16 +200,17 @@ function gameDeleteButton(g) {
   if (dashboard.role !== "admin" || (g.status !== "scheduled" && !practiceGame(g))) return "";
   return deleteButton("deleteGame", g.id, matchup(g));
 }
-function deletionNotice(name, reason, reviewGames = false) {
+function deletionNotice(name, reason, review = "") {
   dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title"><bdi>${html(name)}</bdi></h2>
     <button id="dismiss" aria-label="${t("close")}">${icon("close")}</button></div>
     <p class="modal-body">${t(reason)}</p>
     <div class="actions"><button class="outline" id="cancel">${t("cancel")}</button>
-    ${reviewGames ? `<button id="review-games" class="primary">${t("reviewGames")}${icon("next")}</button>` : ""}</div>`;
+    ${review ? `<button id="review-${review}" class="primary">${t(review === "teams" ? "reviewTeams" : "reviewGames")}${icon("next")}</button>` : ""}</div>`;
   $("dismiss").onclick = $("cancel").onclick = () => dialog.close();
-  if (reviewGames) $("review-games").onclick = () => {
+  if (review) $("review-" + review).onclick = () => {
     dialog.close();
-    tab = "games";
+    teamSearch = "";
+    tab = review;
     paint();
   };
   dialog.showModal();
@@ -212,10 +219,18 @@ function confirmDeletion(op, id) {
   if (dashboard.role !== "admin") return;
   const event = selectedEvent;
   let summary, warning, payload;
-  if (op === "deleteTeam") {
+  if (op === "deleteEvent") {
+    const tournament = dashboard.events.find((e) => e.code === id);
+    if (!tournament || id !== event) return;
+    if (eventTeams().length) return deletionNotice(tournament.title, "eventHasTeams", "teams");
+    summary = `<strong><bdi>${html(tournament.title)}</bdi></strong>
+      <small>${html(tournament.format)} · ${t("teams")} (0)</small>`;
+    warning = "deleteEventWarning";
+    payload = { event, revision: tournament.revision };
+  } else if (op === "deleteTeam") {
     const team = teamBy(id), captain = captainFor(id);
     if (dashboard.games.some((g) => g.home === id || g.away === id))
-      return deletionNotice(team.name, "teamHasGames", true);
+      return deletionNotice(team.name, "teamHasGames", "games");
     summary = `<strong><bdi>${html(team.name)}</bdi></strong><small><bdi>${html(id)}</bdi> · ${t("playerList")} (${team.roster.length})</small>`;
     warning = "deleteTeamWarning";
     payload = { event, ref: id, userId: captain.userId, revision: captain.revision };
@@ -229,7 +244,9 @@ function confirmDeletion(op, id) {
     payload = { event, id, status: g.status, revision: g.revision, clockVersion: g.clock.version, confirmPractice: practice };
   }
   adminForm(t(op), `<div class="delete-summary">${summary}</div><p>${t(warning)}</p>`, op, op, () => payload, () => {
-    if (op === "deleteTeam") {
+    if (op === "deleteEvent") {
+      eventSearch = teamSearch = selectedEvent = "";
+    } else if (op === "deleteTeam") {
       teamSearch = "";
       if (state.ref === id && event === eventCode) {
         state = initial(state.lang);
@@ -243,7 +260,8 @@ function confirmDeletion(op, id) {
   });
 }
 function adminForm(title, fields, op, submitLabel, read, afterSave) {
-  const deleting = op === "deleteTeam" || op === "deleteGame";
+  const deletedMessage = { deleteTeam: "teamDeleted", deleteGame: "gameDeleted", deleteEvent: "eventDeleted" }[op];
+  const deleting = !!deletedMessage;
   dialog.innerHTML = `<div class="section-head"><h2 id="dialog-title">${html(title)}</h2>
   <button id="dismiss" aria-label="${t("close")}" type="button">${icon("close")}</button></div>
   <form id="admin-edit" data-task="${op}"><div class="modal-body">${fields}</div>
@@ -283,7 +301,7 @@ function adminForm(title, fields, op, submitLabel, read, afterSave) {
       }
       if (result.setupEmail || result.invite) setInvite(result.invite, result.setupEmail || result.ref || payload.email);
       await loadDashboard();
-      toast(t(deleting ? (op === "deleteTeam" ? "teamDeleted" : "gameDeleted") : "updated"));
+      toast(t(deletedMessage || "updated"));
       if (result.invite && result.ref) showSetupLink(result.ref);
       else if (result.setupEmail || result.invite) root.querySelector(".invitation")?.scrollIntoView({ block: "center" });
     });
@@ -298,10 +316,13 @@ function registrationSwitch(value, label, checked, hint = "") {
   return `<label><input type="checkbox" role="switch" value="${value}" ${checked ? "checked" : ""}>
     <span>${label}${hint ? `<small>${hint}</small>` : ""}</span><span class="switch-track" aria-hidden="true"></span></label>`;
 }
-function tournamentEditor(e = null, focusSection = "") {
-  const isEdit = !!e,
+function tournamentEditor(e = null, focusSection = "", duplicate = false) {
+  const isEdit = !!e && !duplicate,
     lockedFormat = isEdit && dashboard.teams.some((x) => x.event === e.code),
-    v = e || {};
+    v = duplicate ? {
+      ...e, active: false, title: (t("copyPrefix") + e.title).slice(0, 80),
+      event_date: "", end_date: "", opens_on: "", closes_on: "",
+    } : e || {};
   let logo = v.logo || "";
   const date = (id, key, val) => editInput(id, key, val, "date", 10, true);
   const number = (id, key, val, min, max, step = 1) =>
@@ -353,9 +374,9 @@ function tournamentEditor(e = null, focusSection = "") {
  <small>${t("categoryHelp")}</small></section>
  <div class="field"><label for="description">${t("eventDescription")}</label>
  <textarea name="description" id="description" rows="3" maxlength="500" dir="auto">${html(v.description)}</textarea></div>
- <small>${t("editEventHint")}</small>`;
+ <small>${t(duplicate ? "duplicateHint" : "editEventHint")}</small>`;
   const form = adminForm(
-    t(isEdit ? "editTournament" : "newTournament"),
+    t(duplicate ? "duplicateEvent" : isEdit ? "editTournament" : "newTournament"),
     fields,
     isEdit ? "editEvent" : "createEvent",
     isEdit ? "saveChanges" : "createEvent",
@@ -378,8 +399,7 @@ function tournamentEditor(e = null, focusSection = "") {
         active: d.active === "yes",
         enabledDivisions: Array.from(form.querySelectorAll("#divisionSettings input:checked"), (input) => input.value),
         enabledCategories: Array.from(form.querySelectorAll("#categorySettings input:checked"), (input) => input.value),
-        revision: v.revision,
-        event: v.code,
+        ...(isEdit ? { revision: v.revision, event: v.code } : {}),
       };
     },
   );

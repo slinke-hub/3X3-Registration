@@ -7,21 +7,25 @@ In **Tournaments**, select an event and use the **Tournament** switch to turn pu
 ## Tournament workflow
 
 1. Activate the admin account with its private one-time setup link. Staff sign in with email and password.
-2. In **Tournaments**, select a tournament or choose **New**. Download the QR image or copy the link. Use **Edit tournament** to update the title, logo, format, schedule, venue, game duration, public notes, division fees and registration limits. QR links, registered teams and game schedules stay intact. Closing registration blocks new submissions. The default registration page is [Register a team](https://3x3-registration-xi.vercel.app/?event=open).
+2. In **Tournaments**, select a tournament or choose **New**. Download the QR image or copy the link. Use **Edit tournament** to update the title, logo, format, schedule, venue, game duration, public notes, division fees and registration limits. QR links, registered teams and game schedules stay intact. Closing registration blocks new submissions. The default registration page is [Register a team](https://3x3-registration-xi.vercel.app/?register=1).
 3. A captain submits the roster and chooses a password. Keep the returned reference. The confirmation includes one downloadable PNG per player. Captains log in with the team reference and password. Payment is arranged separately.
 4. In **Users**, invite a scorekeeper, referee or another tournament admin. The app emails a single-use setup link to the registered address in the admin's current language. Links expire after 48 hours. Refresh **Users** to check email status. Resending, changing a pending email or role, or re-enabling a pending account replaces the old link. Disable the account to cancel setup. Captain handoffs remain manual.
 5. Schedule two teams in the same tournament under **Games**. Enter the tip-off in your local time. Both staff roles can edit scoresheets, run the game clock and finalize games. Only admins can correct finalized results.
 6. Reorder rows with the grip or arrow keys. The first one, three or five players are highlighted according to the tournament format. Record minutes, points, rebounds, assists, steals, blocks, turnovers and fouls. Saving recalculates totals from roster rows. Concurrent saves with stale revisions are rejected. New games use the configured game clock, which defaults to ten minutes. Existing clocks and games retain their settings.
 7. Captains can filter reports by game or see combined stats. The record counts finished games. Color PDFs omit contact details and birth dates. Choose WhatsApp in the device share menu, or attach the downloaded PDF manually.
 
-## Removing teams and games
+## Removing games, teams and tournaments
 
 Only tournament admins can delete records. Every deletion requires confirmation. Refresh the dashboard before cleanup if another person has been scoring.
 
 1. In **Games**, select the tournament and choose **Delete game** beside the matchup. Regular games must still be scheduled with a stopped clock and no saved scoresheet. Games between two organizer-marked mock teams can also be deleted after testing, including their scores and player stats.
 2. In **Teams**, choose **Delete team** on each team you want to remove. Delete linked games first. A real game with a saved scoresheet protects both rosters. Removing a team also removes its players and captain account, revokes its sessions and recovery links, and frees its place. Previously downloaded cards and tickets remain on the devices where they were saved.
 
+3. In **Tournaments**, choose **Delete tournament** and confirm. Only empty tournaments can be deleted. The server checks for new registrations and changes before deleting. To preserve results, switch registration off instead.
+
 ## Tournament settings
+
+- **Duplicate tournament** opens a new tournament with the same settings and a fresh QR code on save. Dates start blank and registration defaults to off. Teams, games and scores stay with the original.
 
 - Choose **1V1** for solo entries, **3X3** for 3–4 players or **5X5** for 5–12 players. The first registration locks the format so that existing rosters and stats stay valid.
 - Select **Divisions** for the tournament. Under **Registration fees (SAR)**, set independent amounts for **Recreational** and **Pro / Competitive**, then select **Save changes**. Each accepts up to two decimal places. Leave a field blank for category rates or enter zero to skip payment for that division. Existing teams keep the price recorded at signup.
@@ -79,7 +83,7 @@ Check `heartbeat` and `remaining` in `court3.mail_sender`. Email requests pause 
 
 - Vercel serves the site root and the same-origin Node function in `api/court.js`. No build command is required. Opening `index.html` from disk provides a local preview only.
 - An isolated Supabase schema named `court3` holds tournament accounts, hashed credentials, sessions, events, teams and games. Existing basketball platform tables and Auth accounts are separate.
-- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql`, `db/006_email_reset.sql`, `db/007_sender_checkin.sql`, `db/008_staff_invitations.sql`, `db/009_admin_deletion.sql`, `db/010_temporary_password.sql`, `db/011_open_registration.sql`, `db/012_tournament_divisions.sql` and `db/013_division_fees.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
+- For a fresh deployment, install pgcrypto in the extensions schema. Apply `db/tournament.sql`, `db/002_admin_edits.sql`, `db/003_team_management.sql`, `db/004_profiles.sql`, `db/005_tournaments.sql`, `db/006_email_reset.sql`, `db/007_sender_checkin.sql`, `db/008_staff_invitations.sql`, `db/009_admin_deletion.sql`, `db/010_temporary_password.sql`, `db/011_open_registration.sql`, `db/012_tournament_divisions.sql`, `db/013_division_fees.sql` and `db/014_delete_event.sql` in order. Existing installations only need unapplied migrations. Run the rollback-only SQL tests in `tests/` on a local database with `psql -v ON_ERROR_STOP=1`.
 - Deploy `court3-gateway` using Supabase Functions with JWT verification off. It handles registration logins and verifies app sessions via the service-only database function. Set Vercel's `COURT_GATEWAY` to the deployed function URL when using a different project. Keep service credentials in Supabase.
 - Provision the initial admin privately with an expiring setup hash. Use a random 32-byte token encoded as hexadecimal, store the SHA-256 digest of its hex text in `court3.accounts.setup_hash` and deliver the token in a private URL fragment on the portal. Never commit setup links, passwords or secret keys.
 - The server uses bcrypt password hashes and twelve-hour sessions. The browser receives a secure HttpOnly cookie. Registration drafts and the latest ticket per event stay on the device. Use a trusted device and clear local entries after printing on shared equipment. Account sign-out is separate from clearing a local ticket.
