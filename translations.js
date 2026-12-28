@@ -833,3 +833,16 @@ phrase("unranked", "Unranked", "غير مصنّف");
 phrase("fullTournament", "Tournament totals", "إجمالي البطولة");
 
 phrase("statsTab", "Stats", "الإحصائيات");
+
+phrase("leaderboard","Rankings","الترتيب");
+phrase("fullBoard","Tournament leaderboard","ترتيب لاعبي البطولة");
+phrase("boardLoading","Loading player rankings…","جارٍ تحميل ترتيب اللاعبين…");
+phrase("boardFind","Find a player or team","ابحث عن لاعب أو فريق");
+phrase("boardEmpty","No players have registered for this tournament yet.","لم يسجّل أي لاعب في هذه البطولة بعد.");
+phrase("boardNoMatch","No players or teams match your search.","لا يوجد لاعب أو فريق يطابق بحثك.");
+phrase("boardAll","Show all stats","عرض كل الإحصائيات");
+phrase("boardLess","Hide all stats","إخفاء كل الإحصائيات");
+phrase("boardGames","Finalized games","المباريات المعتمدة");
+phrase("boardPDF","The PDF includes all players, even when you search.","يشمل الملف جميع اللاعبين حتى عند استخدام البحث.");
+phrase("boardPlayer","Player","اللاعب");
+phrase("boardExport","Preparing full leaderboard…","جارٍ إعداد قائمة الترتيب الكاملة…");

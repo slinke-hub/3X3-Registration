@@ -187,9 +187,14 @@ async function shareReport(action, playerId = "") {
     await modal("pdfError", preview("file", t("report"), t("pdfRetry")));
     return;
   }
+  return deliverReport(action, file, t("teamStats"));
+}
+async function deliverReport(action, file, title) {
   if (action === "share" && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: t("teamStats") });
+      if (navigator.userActivation?.isActive === false &&
+          !(await ask("share","file",title,t("shareHelp")))) return;
+      await navigator.share({ files: [file], title });
       return;
     } catch (e) {
       if (e.name === "AbortError") return;

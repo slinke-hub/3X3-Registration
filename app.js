@@ -119,6 +119,7 @@ const entryFee = (c = category()) => divisionFee(eventData, state.division) ?? c
 const feeAmount = (fee) => Number.isInteger(fee) ? String(fee) : Number(fee).toFixed(2);
 const price = (fee) => `<bdi class="price"><small>${t("currency")}</small> ${feeAmount(fee)}</bdi>`;
 const icons = {
+  standings: '<path d="M3 20V10h6v10M9 20V4h6v16m0-7h6v7H3"/>',
   news: '<path d="M4 4h14v14a2 2 0 0 0 4 0V8h-4M20 20H4a2 2 0 0 1-2-2V4Z"/><path d="M6 8h8m-8 4h8m-8 4h4"/>',
   heart: '<path d="M12 21 3.7 12.4C-2 5.9 6.1-.7 12 5.5 17.9-.7 26 5.9 20.3 12.4Z"/>',
   chat: '<path d="M20 15a4 4 0 0 1-4 4H9l-6 3 1-6a7 7 0 0 1-1-4V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5Z"/><path d="M8 10h8m-8 4h5"/>',

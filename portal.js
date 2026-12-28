@@ -167,14 +167,14 @@ async function loadDashboard() {
   paint();
 }
 function dashboardTabs() {
-  if (dashboard.role === "admin") return ["wall", "events", "teams", "games", "staff"];
-  return dashboard.team ? ["wall", "teamStats", "cards"] : ["wall", "games"];
+  if (dashboard.role === "admin") return ["wall", "events", "teams", "games", "leaderboard", "staff"];
+  return dashboard.team ? ["wall", "teamStats", "leaderboard", "cards"] : ["wall", "games"];
 }
 function paint() {
   if (!dashboard) return;
   const tabs = dashboardTabs();
   header(dashboard.role);
-  const showEvents = dashboard.events?.length && ["teams", "games"].includes(tab) && !activeGame;
+  const showEvents = dashboard.events?.length && ["teams", "games", "leaderboard"].includes(tab) && !activeGame;
   const adminDesk = dashboard.role === "admin" && !activeGame;
   root.innerHTML = `${
     adminDesk
@@ -195,7 +195,8 @@ function paint() {
        )
      : ""
  }
- <div id="view">${activeGame ? sheetView() : { wall: wallView, events: eventView, teams: teamsView, staff: staffView, games: gamesView, teamStats: statsView, cards: () => playerCards(teamBy(dashboard.team)) }[tab]()}</div>`;
+ <div id="view">${activeGame ? sheetView() : { leaderboard: boardView, wall: wallView, events: eventView, teams: teamsView, staff: staffView, games: gamesView, teamStats: statsView, cards: () => playerCards(teamBy(dashboard.team)) }[tab]()}</div>`;
+  if ($("playerBoard")) loadBoard();
   if ($("newsList")) loadNews();
   if ($("qr")) drawQR().catch(showProblem);
   if ($("eventDirectory")) revealSelectedEvent();
@@ -949,7 +950,8 @@ function rankedPlayers(players) {
 const rankFields = ["points","scored","played","average","best"];
 function rankingView(players) {
   return `<section class="rank-list">
-    <h3>${icon("trophy")} ${t("localRanking")}</h3>
+    <div class="tools"><h3>${icon("trophy")} ${t("localRanking")}</h3>
+      ${button("tab","fullBoard","outline","leaderboard")}</div>
     <small>${t("rankHelp")} ${t("localOnly")}</small>
     ${rankedPlayers(players).map(p => `<article class="block">
       <div class="rank-heading"><strong><bdi class="rank-badge">${p.rank ? "#"+p.rank.place : t("unranked")}</bdi>

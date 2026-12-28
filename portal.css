@@ -2068,3 +2068,65 @@ body.auth-page {
 .discussion form.field {flex-direction:row;display:flex}
 .discussion form.field input {width:0}
 .rank-list h3 .icon {color:#ff953f;vertical-align:middle}
+
+/* Tournament standings */
+.board-banner {
+  border:var(--line);
+  border-radius:16px;
+  padding:clamp(15px,3vw,26px);
+  background:linear-gradient(100deg,#101c31 8%,#101b2ee8 47%,#0a1221a0),url(assets/hoop.webp) right 45% / cover;
+}
+[dir=rtl] .board-banner {background-image:linear-gradient(-100deg,#101c31 8%,#101b2ee8 47%,#0a1221a0),url(assets/hoop.webp)}
+.board-banner h2 {margin:8px 0;font-size:clamp(22px,3vw,32px);line-height:1.3}
+.board-banner p {color:#cad7ee;font-size:14px}
+.board-export {margin:16px 0 8px;justify-content:flex-start}
+.board-controls {margin:18px 0 10px}
+#portal .board-controls button {padding:0 3px}
+.board-table {overflow:hidden;border:var(--line);border-radius:14px;background:#111b2c}
+.board-line {
+  display:grid;
+  grid-template-columns:54px minmax(0,1fr) repeat(5,minmax(64px,10%)) 20px;
+  align-items:center;
+  text-align:center;
+  padding:14px 12px;
+  gap:4px;
+  font-size:15px;
+  font-variant-numeric:tabular-nums;
+}
+.board-line > :nth-child(2) {text-align:start}
+.board-labels {background:#202d44;font-size:12px;color:#b8c8e0;font-weight:700}
+.board-row {border-top:var(--line)}
+.board-row summary {cursor:pointer;list-style:none}
+.board-row summary::-webkit-details-marker {display:none}
+.board-row summary:is(:hover,:focus-visible),.board-row[open] {background:#192740}
+.board-row summary:focus-visible {outline:2px solid #ff8a3c;outline-offset:-2px}
+.board-row summary .icon {width:16px;transform:rotate(90deg);color:#9cb1cf}
+.board-row[open] summary .icon {transform:rotate(-90deg)}
+.board-name small {margin-top:3px;color:#adbed8;font-size:12px}
+.board-place {font-weight:800;color:#ceddf7}
+.board-row b {font-size:18px}
+.board-award {color:#ffcf63}
+.board-score {color:#ff9242}
+.board-stats {padding:2px 14px 16px}
+.board-stats .tiles {grid-template-columns:repeat(8,minmax(0,1fr));margin-top:8px}
+#playerBoard .note {margin-top:16px}
+@media(max-width:900px) {
+  .board-line {grid-template-columns:42px minmax(0,1fr) repeat(2,minmax(56px,13%)) 18px}
+  .board-wide {display:none}
+  .board-stats .tiles {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .desk-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:570px) {
+  .board-line {grid-template-columns:32px minmax(0,1fr) 44px 46px 16px;gap:3px;padding:12px 6px;font-size:13px}
+  .board-labels {font-size:11px}
+  .board-name small {font-size:11px}
+  .board-stats {padding:0 7px 10px}
+  .board-stats .tiles small {font-size:10px}
+  .board-stats .tiles b {font-size:18px}
+  .board-export {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px}
+  #portal .board-export button {padding:5px;gap:4px;font-size:12px}
+  .board-export .icon {display:none}
+  .board-controls {gap:2px 8px}
+  .member-nav:has([data-value="leaderboard"]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .board-banner .eyebrow {font-size:11px}
+}

@@ -17,7 +17,7 @@ function adminTop() {
  <div class="desk-user"><bdi>${html(dashboard.displayName || dashboard.login)}</bdi>${button("refresh", "refresh", "outline")}</div></div>`;
 }
 function adminNav(tabs) {
-  const symbols = ["news", "trophy", "users", "ball", "card"];
+  const symbols = ["news", "trophy", "users", "ball", "standings", "card"];
   return `<nav class="tabs desk-nav">${tabs.map((k, i) => `<button data-action="tab" data-value="${k}" class="${k === tab ? "chosen" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${icon(symbols[i])}${t(k)}</button>`).join("")}</nav>`;
 }
 function eventStatus(e) {
@@ -93,6 +93,7 @@ function eventView() {
  </div>
  <div class="metrics">${metrics.map(([k, n, dest]) => `<button type="button" data-action="tab" data-value="${dest}"><span>${t(k)}</span><strong>${n}</strong></button>`).join("")}</div>
  <div class="tournament-actions">
+ ${button("tab", "fullBoard", "outline", "leaderboard")}
  ${button("duplicateEvent", "duplicateEvent", "outline", e.code)}
  ${deleteButton("deleteEvent", e.code, e.title)}
  </div>
